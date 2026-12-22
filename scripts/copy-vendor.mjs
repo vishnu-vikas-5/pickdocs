@@ -17,6 +17,16 @@ const copies = [
   ["@neslinesli93/qpdf-wasm/dist/qpdf.wasm", "qpdf/qpdf.wasm"],
 ];
 
+// Open-source fonts (SIL OFL 1.1) offered as close matches and for new text.
+const fontStyles = { regular: "400Regular", bold: "700Bold", italic: "400Regular_Italic", bolditalic: "700Bold_Italic" };
+const fontFamilies = { arimo: "Arimo", tinos: "Tinos", cousine: "Cousine", carlito: "Carlito", caladea: "Caladea", gelasio: "Gelasio" };
+for (const [key, family] of Object.entries(fontFamilies)) {
+  for (const [style, dir] of Object.entries(fontStyles)) {
+    copies.push([`@expo-google-fonts/${key}/${dir}/${family}_${dir}.ttf`, `fonts/${key}-${style}.ttf`]);
+  }
+  copies.push([`@expo-google-fonts/${key}/LICENSE_FONT`, `fonts/${key}-LICENSE.txt`]);
+}
+
 rmSync(out, { recursive: true, force: true });
 for (const [from, to] of copies) {
   const src = join(nm, from);

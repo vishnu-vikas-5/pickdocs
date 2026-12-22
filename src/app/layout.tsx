@@ -51,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="border-t border-line">
           <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted sm:px-6">
             <p>Pick Docs runs in your browser. No uploads, no accounts, no tracking.</p>
-            <p>Free and open source.</p>
+            <p>Free to use.</p>
           </div>
         </footer>
       </body>

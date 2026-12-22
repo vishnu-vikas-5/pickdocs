@@ -3,6 +3,24 @@
 import { expose, WorkerError } from "./expose";
 import { loadQpdf } from "./qpdf-loader";
 import { MergeError, mergePdfs, type MergePage } from "@/core/merge";
+import { applyEdits, type Edit } from "@/core/edit/engine";
+import { decryptIfNeeded, openForEdit, PasswordNeeded, type OpenedDocument } from "@/core/edit/document";
+
+let editing: OpenedDocument | null = null;
+const fontCache = new Map<string, Promise<Uint8Array>>();
+
+function loadBundledFont(file: string): Promise<Uint8Array> {
+  let p = fontCache.get(file);
+  if (!p) {
+    p = fetch(`/vendor/fonts/${file}`).then(async (r) => {
+      if (!r.ok) throw new Error(`Font ${file} is not available`);
+      return new Uint8Array(await r.arrayBuffer());
+    });
+    p.catch(() => fontCache.delete(file));
+    fontCache.set(file, p);
+  }
+  return p;
+}
 
 expose({
   async ping() {
@@ -27,5 +45,47 @@ expose({
       if (err instanceof MergeError) throw new WorkerError(err.message, err.code);
       throw err;
     }
+  },
+
+  async editOpen(args: { data: ArrayBuffer; password?: string }, progress) {
+    progress(0.05, "Loading the PDF engine");
+    const q = await loadQpdf();
+    progress(0.2, "Reading the document");
+    let prepared;
+    try {
+      prepared = decryptIfNeeded(q, new Uint8Array(args.data), args.password);
+    } catch (err) {
+      if (err instanceof PasswordNeeded) throw new WorkerError(err.message, err.incorrect ? "password-wrong" : "password");
+      throw err;
+    }
+    progress(0.4, "Finding text, fonts and images");
+    try {
+      editing = await openForEdit(prepared.bytes, prepared.decrypted);
+    } catch (err) {
+      throw new WorkerError(
+        `This PDF could not be prepared for editing. ${(err as Error).message ?? ""}`.trim(),
+        "unreadable",
+      );
+    }
+    progress(1, "Ready");
+    const base = prepared.decrypted ? prepared.bytes.slice().buffer : null;
+    return {
+      value: { pages: editing.pages, fields: editing.fields, decrypted: prepared.decrypted, base },
+      transfer: base ? [base] : [],
+    };
+  },
+
+  async editApply(args: { edits: Edit[] }, progress) {
+    if (!editing) throw new WorkerError("Open a PDF first.", "state");
+    progress(0.1, "Applying your edits");
+    const result = await applyEdits(editing.base, args.edits, { usedCodes: editing.usedCodes, loadBundledFont });
+    progress(1, "Done");
+    const buf = result.bytes.slice().buffer;
+    return { value: { bytes: buf, problems: result.problems }, transfer: [buf] };
+  },
+
+  async editClose() {
+    editing = null;
+    return { value: true };
   },
 });

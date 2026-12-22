@@ -39,7 +39,7 @@ export function ComingSoon({ stage }: { stage: string }) {
   return (
     <div className="rounded-2xl border border-line bg-surface p-8 text-center">
       <p className="text-lg font-semibold">This tool is on its way.</p>
-      <p className="mt-2 text-muted">It arrives in {stage}. Merge PDFs works today.</p>
+      <p className="mt-2 text-muted">It arrives in {stage}. Merge PDFs and Edit PDF work today.</p>
       <Link href="/merge-pdf" className="mt-4 inline-block text-accent underline">
         Open Merge PDFs
       </Link>
