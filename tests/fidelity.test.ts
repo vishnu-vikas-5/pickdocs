@@ -73,6 +73,8 @@ async function check(name: string, original: Uint8Array, makeEdits: (runs: TextR
     pageResults.push({ page: p + 1, changedRuns: changedRuns.length, pixelsChangedInside: d.inside, pixelsChangedOutside: d.outside });
     expect(d.outside).toBe(0);
     if (!editedPages.has(p)) expect(d.inside).toBe(0);
+    // The edit must actually show up, or the comparison would prove nothing.
+    if (editedPages.has(p)) expect(d.inside).toBeGreaterThan(0);
     if (editedPages.has(p)) editedText.push(after.map((r) => r.text).join("\n"));
   }
   for (const t of opts.expectText ?? []) expect(editedText.join("\n")).toContain(t);
@@ -161,7 +163,7 @@ describe("Edit PDF fidelity", () => {
     expect(out.problems).toHaveLength(1);
     expect(out.problems[0].kind).toBe("missing-glyphs");
     expect(out.problems[0].missing).toEqual(["ö", "₹"]);
-    expect(out.problems[0].suggestion?.key).toBe("carlito");
+    expect(out.problems[0].suggestion?.key).toBe("arimo");
     // Nothing was written: the file is unchanged.
     expect(Buffer.compare(Buffer.from(out.bytes), Buffer.from(original))).toBe(0);
     results.push({ sample: "Missing glyphs (ö, ₹) in subset font", warning: out.problems[0].message, fileUnchanged: true });
@@ -171,14 +173,71 @@ describe("Edit PDF fidelity", () => {
     const original = await customFontDocument();
     const runs = await runsOf(original, 0);
     const run = runs.find((r) => r.text.includes("Hello"))!;
-    const out = await check("Missing glyph filled with Carlito (user-approved)", original, () => [
-      { kind: "text", id: "s", page: 0, runId: run.id, text: "Hello Pick Docs wörld", substitute: { kind: "bundled", key: "carlito", style: "regular" } },
+    const out = await check("Missing glyph filled with Arimo (user-approved)", original, () => [
+      { kind: "text", id: "s", page: 0, runId: run.id, text: "Hello Pick Docs wörld", substitute: { kind: "bundled", key: "arimo", style: "regular" } },
     ]);
     const after = await runsOf(out.bytes, 0);
     const fonts = after.filter((r) => /Hello|ö|rld/.test(r.text)).map((r) => [r.text, r.state.font?.displayName]);
     // Prefix and suffix keep the original font; only "ö" is in the substitute font.
     expect(fonts.find(([t]) => t === "ö")).toBeTruthy();
     expect(fonts.find(([t]) => (t as string).startsWith("Hello Pick Docs w"))?.[1]).toBe(run.state.font?.displayName);
+  });
+});
+
+describe("Additions and forms", () => {
+  it("added text, shapes, highlight and image change pixels only inside their own boxes", async () => {
+    const original = await textDocument();
+    const { createCanvas } = await import("@napi-rs/canvas");
+    const c = createCanvas(40, 20);
+    const g = c.getContext("2d");
+    g.fillStyle = "#123456";
+    g.fillRect(0, 0, 40, 20);
+    const png = new Uint8Array(c.toBuffer("image/png"));
+    const edits: Edit[] = [
+      { kind: "addText", id: "a", page: 0, x: 320, y: 450, text: "Approved ✓ é ₹", size: 14, color: [0.1, 0.4, 0.2], font: { kind: "bundled", key: "arimo", style: "regular" } },
+      { kind: "shape", id: "b", page: 0, shape: "rect", x: 320, y: 300, width: 120, height: 60, stroke: [0.8, 0.1, 0.1], lineWidth: 2 },
+      { kind: "shape", id: "h", page: 0, shape: "highlight", x: 70, y: 676, width: 120, height: 16 },
+      { kind: "image", id: "i", page: 0, x: 400, y: 150, width: 80, height: 40, bytes: png, mime: "image/png" },
+    ];
+    const out = await applyEdits(original, edits, { loadBundledFont });
+    // Arimo has no check mark: the edit is refused with a clear message rather than drawn with a substitute.
+    expect(out.problems.map((p) => p.kind)).toEqual(["missing-glyphs"]);
+    expect(out.problems[0].missing).toEqual(["✓"]);
+    const ok = await applyEdits(original, [{ ...(edits[0] as Extract<Edit, { kind: "addText" }>), text: "Approved é ₹" }, ...edits.slice(1)], { loadBundledFont });
+    expect(ok.problems).toEqual([]);
+    expect(Buffer.compare(Buffer.from(ok.bytes.subarray(0, original.length)), Buffer.from(original))).toBe(0);
+    const a = await renderPages(original);
+    const b = await renderPages(ok.bytes);
+    const t = a[0].transform;
+    const boxes = [
+      quadToBox([318, 440, 460, 440, 460, 468, 318, 468], t, 3),
+      quadToBox([318, 298, 442, 298, 442, 362, 318, 362], t, 3),
+      quadToBox([70, 676, 190, 676, 190, 692, 70, 692], t, 2),
+      quadToBox([400, 150, 480, 150, 480, 190, 400, 190], t, 2),
+    ];
+    const d = diffOutside(a[0], b[0], boxes);
+    if (d.outside) console.log("outside diff at", d.where, boxes, t);
+    expect(d.outside).toBe(0);
+    expect(d.inside).toBeGreaterThan(0);
+    expect(diffOutside(a[1], b[1], []).outside).toBe(0);
+    results.push({ sample: "Added text, rectangle, highlight and image", pixelsChangedOutsideNewItems: d.outside, originalBytesPreserved: true });
+  });
+
+  it("filling a form field rewrites only that field", async () => {
+    const original = await formDocument();
+    const doc = await PDFDocument.load(original);
+    const largest = doc.context.largestObjectNumber;
+    const field = doc.getForm().getTextField("fullName");
+    const widgetRefs = field.acroField.getWidgets().map((w) => doc.context.getObjectRef(w.dict)?.objectNumber);
+    const fieldNum = field.ref.objectNumber;
+    const out = await applyEdits(original, [{ kind: "form", id: "f", name: "fullName", value: "Asha Raman" }], { loadBundledFont });
+    expect(out.problems).toEqual([]);
+    const rewritten = out.changedObjects.filter((n) => n <= largest);
+    for (const n of rewritten) expect([fieldNum, ...widgetRefs]).toContain(n);
+    const after = await PDFDocument.load(out.bytes);
+    expect(after.getForm().getTextField("fullName").getText()).toBe("Asha Raman");
+    expect(after.getForm().getCheckBox("agree").isChecked()).toBe(false);
+    results.push({ sample: "Form fill", existingObjectsRewritten: rewritten, onlyTheFieldChanged: true });
   });
 });
 

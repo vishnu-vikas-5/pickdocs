@@ -62,14 +62,21 @@ export function quadToBox(quad: number[], t: number[], margin: number) {
 export function diffOutside(a: Rendered, b: Rendered, boxes: { x0: number; y0: number; x1: number; y1: number }[]) {
   if (a.width !== b.width || a.height !== b.height) return { outside: Infinity, inside: 0 };
   let outside = 0, inside = 0;
+  const where = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   for (let y = 0; y < a.height; y++) {
     for (let x = 0; x < a.width; x++) {
       const i = (y * a.width + x) * 4;
       if (a.data[i] === b.data[i] && a.data[i + 1] === b.data[i + 1] && a.data[i + 2] === b.data[i + 2] && a.data[i + 3] === b.data[i + 3]) continue;
       const inBox = boxes.some((bx) => x >= bx.x0 && x <= bx.x1 && y >= bx.y0 && y <= bx.y1);
       if (inBox) inside++;
-      else outside++;
+      else {
+        outside++;
+        where.x0 = Math.min(where.x0, x);
+        where.y0 = Math.min(where.y0, y);
+        where.x1 = Math.max(where.x1, x);
+        where.y1 = Math.max(where.y1, y);
+      }
     }
   }
-  return { outside, inside };
+  return { outside, inside, where };
 }

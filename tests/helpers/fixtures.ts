@@ -1,5 +1,5 @@
 // Builds the sample PDFs used by the fidelity tests.
-import fontkit from "@pdf-lib/fontkit";
+import { embedFullFont } from "@/core/edit/embedfont";
 import { createCanvas } from "@napi-rs/canvas";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -30,16 +30,24 @@ export async function textDocument() {
   return doc.save({ useObjectStreams: false });
 }
 
-/** A document whose text uses an embedded subset TrueType font (Type0 / Identity-H). */
+/**
+ * A document whose text uses an embedded subset TrueType font (Type0 / Identity-H)
+ * with an ABCDEF+ name, where unused glyphs are empty, as most PDF producers do.
+ */
 export async function customFontDocument() {
   const doc = await PDFDocument.create();
-  doc.registerFontkit(fontkit);
-  const font = await doc.embedFont(readFileSync(fontPath("carlito", "400Regular/Carlito_400Regular.ttf")), { subset: true });
+  const font = embedFullFont(doc.context, new Uint8Array(readFileSync(fontPath("arimo", "400Regular/Arimo_400Regular.ttf"))), "Arimo", { subset: true });
+  const lines: [string, number, number, string][] = [
+    ["Hello Pick Docs world", 24, 700, "0.1 0.5 0.3 rg"],
+    ["Second line keeps its place", 16, 660, "0 0 0 rg"],
+  ];
   const page = doc.addPage([612, 792]);
-  page.drawText("Hello Pick Docs world", { x: 72, y: 700, size: 24, font, color: rgb(0.1, 0.5, 0.3) });
-  page.drawText("Second line keeps its place", { x: 72, y: 660, size: 16, font });
+  const ops = lines.map(([t, size, y, color]) => `BT ${color} /F1 ${size} Tf 72 ${y} Td ${font.encode(t).hex} Tj ET`).join("\n");
+  page.node.set(PDFName.of("Resources"), doc.context.obj({ Font: { F1: font.ref } }));
+  page.node.set(PDFName.of("Contents"), doc.context.register(doc.context.flateStream(ops)));
   const page2 = doc.addPage([612, 792]);
-  page2.drawText("Untouched second page", { x: 72, y: 700, size: 18, font });
+  page2.node.set(PDFName.of("Resources"), doc.context.obj({ Font: { F1: font.ref } }));
+  page2.node.set(PDFName.of("Contents"), doc.context.register(doc.context.flateStream(`BT /F1 18 Tf 72 700 Td ${font.encode("Untouched second page").hex} Tj ET`)));
   return doc.save({ useObjectStreams: false });
 }
 

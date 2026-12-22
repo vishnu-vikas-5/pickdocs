@@ -20,8 +20,15 @@ import {
   PDFTextField,
   rgb,
   StandardFonts,
-  degrees,
-  BlendMode,
+  beginText,
+  endText,
+  setFontAndSize,
+  setTextMatrix,
+  showText,
+  setFillingRgbColor,
+  pushGraphicsState,
+  popGraphicsState,
+  PDFHexString,
 } from "pdf-lib";
 import { fmtNum, hexOf, literalOf, type Operand } from "../pdf/lexer";
 import { analyzePage, type PageAnalysis, type TextRun } from "../pdf/interpreter";
@@ -29,6 +36,7 @@ import { loadFont } from "../pdf/fonts";
 import { concatBytes, N, resolve } from "../pdf/objects";
 import { snapshot, writeIncremental } from "../pdf/incremental";
 import { fontFileName, matchFont, type Style } from "./fontmatch";
+import { embedFullFont, FontFileError, type EmbeddedFont } from "./embedfont";
 
 export type RGB = [number, number, number];
 
@@ -230,12 +238,13 @@ export async function applyEdits(original: Uint8Array, edits: Edit[], opts: Appl
     }
     return r;
   };
-  const fontCache = new Map<string, LibFont>();
+  const fontCache = new Map<string, EmbeddedFont>();
   const embedBundled = async (key: string, style: Style) => {
     const id = `b:${key}:${style}`;
     let f = fontCache.get(id);
     if (!f) {
-      f = await doc.embedFont(await opts.loadBundledFont(fontFileName(key, style)), { subset: true });
+      // Every table is kept as it was; only glyphs that are not used are emptied.
+      f = embedFullFont(ctx, await opts.loadBundledFont(fontFileName(key, style)), `PickDocs-${key}-${style}`, { subset: true });
       fontCache.set(id, f);
     }
     return f;
@@ -286,7 +295,7 @@ export async function applyEdits(original: Uint8Array, edits: Edit[], opts: Appl
       const font = run.state.font;
       const { prefix, suffix, middle } = glyphDiff(run, e.text);
       const encoded = font.encode(middle);
-      let subFont: LibFont | undefined;
+      let subFont: EmbeddedFont | undefined;
       if (encoded.missing.length) {
         if (!e.substitute) {
           const m = matchFont({ name: font.displayName, bold: font.bold, italic: font.italic, serif: font.serif, monospace: font.monospace });
@@ -307,10 +316,10 @@ export async function applyEdits(original: Uint8Array, edits: Edit[], opts: Appl
         try {
           subFont =
             e.substitute.kind === "custom" && e.substitute.bytes
-              ? await doc.embedFont(e.substitute.bytes, { subset: false })
+              ? embedFullFont(ctx, e.substitute.bytes, e.substitute.name ?? "UserFont")
               : await embedBundled(e.substitute.key ?? "arimo", e.substitute.style ?? "regular");
-        } catch {
-          problems.push({ editId: e.id, kind: "font", message: "The replacement font could not be loaded." });
+        } catch (err) {
+          problems.push({ editId: e.id, kind: "font", message: err instanceof FontFileError ? err.message : "The replacement font could not be loaded." });
           continue;
         }
       }
@@ -332,9 +341,13 @@ export async function applyEdits(original: Uint8Array, edits: Edit[], opts: Appl
         const res = resFor(pageIndex);
         const fontDict = resolve(ctx, res.get(N("Font"))) as PDFDict;
         const subName = uniqueName(fontDict, "PDSub");
+        const enc2 = subFont.encode(middle);
+        if (enc2.missing.length) {
+          problems.push({ editId: e.id, kind: "missing-glyphs", message: `The replacement font also lacks: ${enc2.missing.join(" ")}`, missing: enc2.missing, fontName: subFont.name });
+          continue;
+        }
         fontDict.set(N(subName), subFont.ref);
-        const glyphs = subFont.encodeText(middle).toString();
-        parts.push(`/${subName} ${fmtNum(ts.size)} Tf ${glyphs} Tj /${run.state.fontRes} ${fmtNum(ts.size)} Tf`);
+        parts.push(`/${subName} ${fmtNum(ts.size)} Tf ${enc2.hex} Tj /${run.state.fontRes} ${fmtNum(ts.size)} Tf`);
         if (post.length) parts.push(tjArray(post, hex));
       }
       if (needsRestore(analysis, run.opIndex)) {
@@ -383,36 +396,29 @@ export async function applyEdits(original: Uint8Array, edits: Edit[], opts: Appl
       const page = pages[e.page];
       if (!page || !e.text) continue;
       resFor(e.page);
-      let font: LibFont;
+      let font: EmbeddedFont;
       try {
-        if (e.font.kind === "standard") {
-          const id = `s:${e.font.name}`;
-          font = fontCache.get(id) ?? (await doc.embedFont(StandardFonts[e.font.name]));
-          fontCache.set(id, font);
-        } else font = await embedBundled(e.font.key, e.font.style);
+        font = e.font.kind === "bundled" ? await embedBundled(e.font.key, e.font.style) : await embedBundled("arimo", "regular");
       } catch {
         problems.push({ editId: e.id, kind: "font", message: "The chosen font could not be loaded." });
         continue;
       }
       const lines = e.text.split("\n");
-      try {
-        lines.forEach((line, i) =>
-          page.drawText(line, {
-            x: e.x,
-            y: e.y - i * e.size * 1.2,
-            size: e.size,
-            font,
-            color: rgb(...e.color),
-            rotate: e.rotate ? degrees(e.rotate) : undefined,
-          }),
-        );
-      } catch (err) {
-        problems.push({
-          editId: e.id,
-          kind: "missing-glyphs",
-          message: `The chosen font cannot show some of these characters. ${(err as Error).message ?? ""}`.trim(),
-        });
+      const encoded = lines.map((l) => font.encode(l));
+      const missing = [...new Set(encoded.flatMap((x) => x.missing))];
+      if (missing.length) {
+        problems.push({ editId: e.id, kind: "missing-glyphs", message: `The chosen font cannot show: ${missing.join(" ")}. Pick another font.`, missing, fontName: font.name });
+        continue;
       }
+      const key = page.node.newFontDictionary("PDNew", font.ref).decodeText();
+      const rad = ((e.rotate ?? 0) * Math.PI) / 180;
+      const cos = Math.cos(rad), sin = Math.sin(rad);
+      page.pushOperators(pushGraphicsState(), beginText(), setFillingRgbColor(...e.color), setFontAndSize(key, e.size));
+      encoded.forEach((enc, i) => {
+        const dy = -i * e.size * 1.2;
+        page.pushOperators(setTextMatrix(cos, sin, -sin, cos, e.x - dy * sin, e.y + dy * cos), showText(PDFHexString.of(enc.hex.slice(1, -1))));
+      });
+      page.pushOperators(endText(), popGraphicsState());
     } else if (e.kind === "image") {
       const page = pages[e.page];
       if (!page) continue;
@@ -431,7 +437,8 @@ export async function applyEdits(original: Uint8Array, edits: Edit[], opts: Appl
       const fill = e.fill ? rgb(...e.fill) : undefined;
       const lw = e.lineWidth ?? 1.5;
       if (e.shape === "highlight") {
-        page.drawRectangle({ x: e.x, y: e.y, width: e.width, height: e.height, color: fill ?? rgb(1, 0.92, 0.23), opacity: e.opacity ?? 0.4, blendMode: BlendMode.Multiply });
+        // Plain transparency (no blend mode): blend modes make some renderers redraw the whole page differently.
+        page.drawRectangle({ x: e.x, y: e.y, width: e.width, height: e.height, color: fill ?? rgb(1, 0.92, 0.23), opacity: e.opacity ?? 0.35 });
       } else if (e.shape === "rect") {
         page.drawRectangle({ x: e.x, y: e.y, width: e.width, height: e.height, borderColor: stroke, borderWidth: stroke ? lw : 0, color: fill, opacity: e.opacity, borderOpacity: e.opacity });
       } else if (e.shape === "ellipse") {
@@ -484,4 +491,4 @@ export async function applyEdits(original: Uint8Array, edits: Edit[], opts: Appl
   return { bytes: result.bytes, problems, changedObjects: result.changed };
 }
 
-export { PDFName, PDFStream, loadFont };
+export { PDFName, PDFStream, loadFont, StandardFonts };

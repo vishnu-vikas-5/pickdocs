@@ -1,0 +1,65 @@
+# Edit PDF fidelity
+
+Pick Docs promises that when you edit something in a PDF, nothing else changes. This file explains how the editor keeps that promise, how it is tested, the latest results, and what it cannot do yet.
+
+## How edits are written
+
+1. **The original file is kept byte for byte.** Every save is an *incremental update*: the original bytes stay exactly as they were, and only the objects that changed are appended after them with a new cross-reference section that points back (`/Prev`) to the original one. Files that use cross-reference streams get an update written as a cross-reference stream.
+2. **Only the edited text operators change.** The page's content stream is parsed into operators with their exact byte ranges. A text edit replaces only the `Tj`/`TJ`/`'`/`"` operator that showed the text you clicked. Characters you kept stay as the same glyph codes with the same kerning; only the characters you typed are new.
+3. **Nothing moves after the edit.** If more text follows on the same line, the editor restores the text position after the edited operator (`Tm` plus a kerning offset), so the following text is drawn exactly where it was, even if your edit is longer or shorter.
+4. **Same font, size, colour and spacing.** The replacement operator runs in the same graphics state, so it inherits the original font, size, colour, character and word spacing, horizontal scale and rise. Untouched text is never re-encoded.
+5. **No rasterising.** Pages are never turned into images and untouched pages, objects, bookmarks, links, form fields and metadata are never rewritten.
+
+### Missing characters
+
+PDFs usually embed subset fonts that only contain the characters they use. Before applying an edit, every typed character is checked against the embedded font (its encoding, its ToUnicode map, and for TrueType fonts the glyph outlines themselves). If any are missing, nothing is changed and the editor shows which characters are missing, with three choices:
+
+- use a close open-source match (Arimo, Tinos, Cousine, Carlito, Caladea or Gelasio, which have the same character widths as Arial/Helvetica, Times New Roman, Courier New, Calibri, Cambria and Georgia) **for the new characters only**, with a preview;
+- embed the full font, from a font file you choose or (in browsers that allow it) the font installed on your device;
+- cancel the edit.
+
+There is never a silent substitution.
+
+## Tests
+
+`npm test` runs the fidelity suite in `tests/fidelity.test.ts`. For each sample it edits one word, then:
+
+- checks the output starts with the original file, byte for byte;
+- checks that the only existing objects written again are the edited page's content stream (or page object), and that all other pages and objects are untouched;
+- renders the original and the edited file with the same renderer (pdf.js in Node with `@napi-rs/canvas`, at 2×) and compares every pixel: everything outside the edited text's bounding box (plus a 2 px anti-aliasing margin) must be identical, untouched pages must be identical, and the edit itself must be visible;
+- runs `qpdf --check` on the result.
+
+It also checks that characters missing from a subset font produce a warning and leave the file unchanged, that a user-approved replacement font is used only for the new characters, that added text/shapes/highlights/images change pixels only inside their own boxes, and that filling a form field rewrites only that field.
+
+### Latest results (22 Dec 2026)
+
+| Sample | Existing objects rewritten | Pixels changed outside the edit | Other pages | qpdf |
+| --- | --- | --- | --- | --- |
+| Text document, standard font (one word) | 1 (page content stream) | 0 | identical | ok |
+| Kerned `TJ` followed by more runs on the same line (longer word) | 1 | 0 (following runs did not move) | identical | ok |
+| Delete a line of text | 1 | 0 | identical | ok |
+| Edits on two pages | 2 | 0 on both pages | – | ok |
+| Custom font (embedded TrueType subset, `ABCDEF+` name) | 1 | 0 | identical | ok |
+| PDF with images (caption word) | 1 | 0 | – | ok |
+| Form (label word; fields and values kept) | 1 | 0 | – | ok |
+| Object streams + cross-reference stream file | 1 | 0 | identical | ok |
+| Missing glyphs (ö, ₹) in a subset font | none – warning shown, file unchanged | – | – | – |
+| Missing glyph filled with Arimo after the user chose it | 2 (content stream, font dictionary) | 0 | identical | ok |
+| Added text, rectangle, highlight and image | page content array only | 0 outside the new items | identical | – |
+| Form fill (one text field) | the field/widget only | – | – | – |
+
+Merge tests (`tests/merge.test.ts`) check reordering, rotation, deletion, form fields, internal links, byte-identical page content and password-protected input.
+
+## Known limitations
+
+- **Text inside form XObjects** (reusable graphics) is shown but not edited in place, because the same XObject can appear on several pages.
+- **Type 3 fonts, vertical writing and predefined CJK CMaps** other than Identity-H/V are not edited in place; the editor says why when you click such text.
+- **No reflow.** Editing changes one text run; the paragraph does not reflow, and a much longer edit can overlap the following text on that line (which stays exactly where it was).
+- **New characters have no kerning pairs** of their own; kept characters keep their original kerning.
+- **Glyph checks for CFF and Type 1 subsets** use the characters the document already shows with that font (the precise outline check is done for TrueType fonts). A Type 1/CFF subset that contains an unused glyph will report it as missing rather than risk a blank character.
+- **Password-protected PDFs** are decrypted in the browser after you type the password; the edited copy is not password-protected, and the byte-for-byte guarantee applies to the decrypted file.
+- **Highlights** are drawn on top of the page with transparency (no blend mode), so they tint the text slightly.
+- **Signatures** are images of your signature, not cryptographic digital signatures.
+- **Existing images** cannot be moved yet; images you add can be moved and resized.
+- **Scanned pages** are detected and labelled; OCR to make them searchable is planned as a separate, optional step.
+- The test samples are generated in this repository. Real-world PDFs from other producers vary; when the editor cannot edit something reliably it says so instead of guessing.
