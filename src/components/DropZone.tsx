@@ -51,7 +51,6 @@ export function DropZone({
         {title}
       </label>
       {hint && <p className="max-w-md text-sm leading-relaxed text-muted">{hint}</p>}
-      {!compact && <p className="text-xs text-muted">or drag {multiple ? "them" : "it"} here</p>}
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
@@ -59,6 +58,7 @@ export function DropZone({
       >
         Choose {multiple ? "files" : "a file"}
       </button>
+      {!compact && <p className="text-xs text-muted">or drag {multiple ? "them" : "it"} here</p>}
       <input
         ref={inputRef}
         id={id}
