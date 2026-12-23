@@ -100,10 +100,11 @@ export function PageLoader() {
               <path d="M4 40 L22 18 L34 31 L41 24 L56 40 Z" fill="var(--warm)" opacity="0.55" />
             </svg>
           </div>
-          <div className="loader-card loader-card-pdf">
+          <div className="loader-card loader-card-pdf flex flex-col items-end">
             <span className="rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-white dark:text-[#06211e]">PDF</span>
-            <span className="mt-2 block h-1.5 w-4/5 rounded-full bg-line" />
-            <span className="mt-1.5 block h-1.5 w-3/5 rounded-full bg-line" />
+            <span className="mt-3 block h-1.5 w-1/2 rounded-full bg-line" />
+            <span className="mt-1.5 block h-1.5 w-1/3 rounded-full bg-line" />
+            <span className="mt-1.5 block h-1.5 w-2/5 rounded-full bg-line" />
           </div>
 
           {/* The page that fills in as the count rises. */}
