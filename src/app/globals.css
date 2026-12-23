@@ -175,7 +175,8 @@ body {
   animation-delay: calc(var(--i) * 75ms + 140ms);
 }
 
-/* A soft band of light crosses a card once it appears, and again on hover. */
+/* A slow, soft sheen drifts across a card while the pointer is over it. It
+   fades in and out instead of snapping, so it never reads as a flicker. */
 .sheen {
   position: relative;
   overflow: hidden;
@@ -184,24 +185,87 @@ body {
 .sheen::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -20% -60%;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.45) 50%, transparent 62%);
-  transform: translateX(-130%);
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    color-mix(in oklab, var(--accent) 7%, transparent) 45%,
+    rgb(255 255 255 / 0.5) 50%,
+    color-mix(in oklab, var(--accent) 7%, transparent) 55%,
+    transparent 70%
+  );
+  opacity: 0;
+  transform: translateX(-45%);
+  transition:
+    opacity 0.6s ease,
+    transform 0s linear 0.6s;
+  will-change: transform, opacity;
 }
 .dark .sheen::after {
-  background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.07) 50%, transparent 62%);
-}
-.js .reveal[data-shown] .sheen::after {
-  animation: sweep 1.3s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--delay, 0ms) + 350ms) both;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    color-mix(in oklab, var(--accent) 10%, transparent) 45%,
+    rgb(255 255 255 / 0.06) 50%,
+    color-mix(in oklab, var(--accent) 10%, transparent) 55%,
+    transparent 70%
+  );
 }
 .sheen:hover::after {
-  animation: sweep 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  opacity: 1;
+  transform: translateX(45%);
+  transition:
+    opacity 0.5s ease,
+    transform 2.2s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
-@keyframes sweep {
-  from { transform: translateX(-130%); }
-  to { transform: translateX(130%); }
+
+/* Rows of buttons (toolbars, choices, tabs) arrive one after another, and the
+   chosen one settles in with a soft glow. */
+@keyframes chip-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes chip-picked {
+  0% { transform: scale(0.94); }
+  60% { transform: scale(1.04); }
+  100% { transform: none; }
+}
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :is(button, label, a) {
+  animation: chip-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.3s ease,
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(1) { animation-delay: 120ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(2) { animation-delay: 175ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(3) { animation-delay: 230ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(4) { animation-delay: 285ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(5) { animation-delay: 340ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(6) { animation-delay: 395ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(7) { animation-delay: 450ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(8) { animation-delay: 505ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(9) { animation-delay: 560ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(10) { animation-delay: 615ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(11) { animation-delay: 670ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(12) { animation-delay: 725ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(13) { animation-delay: 780ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(14) { animation-delay: 835ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(15) { animation-delay: 890ms; }
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :nth-child(16) { animation-delay: 945ms; }
+
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :is(button, label):not(:disabled):hover {
+  transform: translateY(-1px);
+}
+:is([role="toolbar"], [role="radiogroup"], [role="tablist"], .btn-row) > :is(button, label):not(:disabled):active {
+  transform: scale(0.96);
+}
+:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]):is(button, [role="radio"], [role="tab"]) {
+  animation: chip-picked 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 6px 18px -8px color-mix(in oklab, var(--accent) 70%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.18);
 }
 
 /* Tool settings slide in from the side just after the page. */

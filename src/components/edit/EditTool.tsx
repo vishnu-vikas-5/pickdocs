@@ -443,25 +443,25 @@ export function EditTool() {
                 setMode(t.mode);
                 setEditingRun(null);
               }}
-              className={`rounded-lg px-3 py-1.5 text-sm ${mode === t.mode ? "bg-accent text-white dark:text-[#06211e]" : "hover:bg-surface-2"}`}
+              className={`rounded-xl px-3.5 py-1.5 text-sm ${mode === t.mode ? "bg-accent font-medium text-white dark:text-[#06211e]" : "hover:bg-surface-2"}`}
             >
               {t.label}
             </button>
           ))}
-          <button type="button" className="rounded-lg px-3 py-1.5 text-sm hover:bg-surface-2" onClick={() => imageInput.current?.click()}>
+          <button type="button" className="rounded-xl px-3.5 py-1.5 text-sm hover:bg-surface-2" onClick={() => imageInput.current?.click()}>
             Image
           </button>
-          <button type="button" className="rounded-lg px-3 py-1.5 text-sm hover:bg-surface-2" onClick={() => setSignatureOpen(true)}>
+          <button type="button" className="rounded-xl px-3.5 py-1.5 text-sm hover:bg-surface-2" onClick={() => setSignatureOpen(true)}>
             Signature
           </button>
           <span className="mx-1 h-6 w-px bg-line" aria-hidden />
-          <button type="button" className="rounded-lg px-3 py-1.5 text-sm hover:bg-surface-2 disabled:opacity-40" onClick={undo} disabled={!history.past.length} aria-label="Undo">
+          <button type="button" className="rounded-xl px-3.5 py-1.5 text-sm hover:bg-surface-2 disabled:opacity-40" onClick={undo} disabled={!history.past.length} aria-label="Undo">
             Undo
           </button>
-          <button type="button" className="rounded-lg px-3 py-1.5 text-sm hover:bg-surface-2 disabled:opacity-40" onClick={redo} disabled={!history.future.length} aria-label="Redo">
+          <button type="button" className="rounded-xl px-3.5 py-1.5 text-sm hover:bg-surface-2 disabled:opacity-40" onClick={redo} disabled={!history.future.length} aria-label="Redo">
             Redo
           </button>
-          <button type="button" aria-pressed={compare} className={`rounded-lg px-3 py-1.5 text-sm disabled:opacity-40 ${compare ? "bg-surface-2 font-medium" : "hover:bg-surface-2"}`} onClick={() => setCompare((c) => !c)} disabled={!out}>
+          <button type="button" aria-pressed={compare} className={`rounded-xl px-3.5 py-1.5 text-sm disabled:opacity-40 ${compare ? "bg-surface-2 font-medium" : "hover:bg-surface-2"}`} onClick={() => setCompare((c) => !c)} disabled={!out}>
             Compare
           </button>
           <input
