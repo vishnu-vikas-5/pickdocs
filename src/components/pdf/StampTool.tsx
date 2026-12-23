@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { DropZone } from "@/components/DropZone";
@@ -18,7 +19,6 @@ const POSITIONS: { id: NumberPosition; label: string }[] = [
   { id: "bottom-right", label: "Bottom right" },
 ];
 
-const hexToRgb = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 
 export function StampTool() {
   const { pdf, open, reset, error, opening, passwordForm } = usePdf();
@@ -28,12 +28,6 @@ export function StampTool() {
   const [start, setStart] = useState(1);
   const [numSize, setNumSize] = useState(10);
   const [skipFirst, setSkipFirst] = useState(false);
-  const [wm, setWm] = useState(false);
-  const [wmText, setWmText] = useState("CONFIDENTIAL");
-  const [wmSize, setWmSize] = useState(54);
-  const [wmOpacity, setWmOpacity] = useState(18);
-  const [wmAngle, setWmAngle] = useState(45);
-  const [wmColor, setWmColor] = useState("#c4572f");
   const [busy, setBusy] = useState<{ value: number; label?: string } | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const [result, setResult] = useState<{ bytes: Uint8Array; preview: string; decrypted: boolean } | null>(null);
@@ -44,7 +38,6 @@ export function StampTool() {
 
   const options = (): StampOptions => ({
     pageNumbers: numbers ? { position, format, start, fontSize: numSize, skipFirst } : undefined,
-    watermark: wm && wmText.trim() ? { text: wmText.trim(), fontSize: wmSize, opacity: wmOpacity / 100, angle: wmAngle, color: hexToRgb(wmColor) } : undefined,
   });
 
   const apply = async () => {
@@ -75,7 +68,7 @@ export function StampTool() {
     return (
       <div className="space-y-4">
         {error && <Alert tone="error">{error}</Alert>}
-        {passwordForm ?? (opening ? <ProgressBar value={0.5} label="Opening" /> : <DropZone accept="application/pdf,.pdf" onFiles={open} title="Drop a PDF to number or stamp" hint="Numbers and watermarks are drawn on top. The pages underneath aren't rewritten." />)}
+        {passwordForm ?? (opening ? <ProgressBar value={0.5} label="Opening" /> : <DropZone accept="application/pdf,.pdf" onFiles={open} title="Drop a PDF to number" hint="Numbers are drawn on top. The pages underneath aren't rewritten." />)}
       </div>
     );
 
@@ -140,38 +133,13 @@ export function StampTool() {
             </div>
           )}
         </div>
-        <div className="space-y-3 rounded-3xl border border-line bg-surface p-5 shadow-soft">
-          <label className="flex items-center gap-2 font-display text-xl font-medium">
-            <input type="checkbox" checked={wm} onChange={(e) => (setWm(e.target.checked), changed())} /> Watermark
-          </label>
-          {wm && (
-            <div className="space-y-3 text-sm">
-              <input value={wmText} onChange={(e) => (setWmText(e.target.value), changed())} aria-label="Watermark text" className={field} />
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block">
-                  Size (pt)
-                  <input type="number" min={12} max={160} value={wmSize} onChange={(e) => (setWmSize(Number(e.target.value) || 54), changed())} className={field} />
-                </label>
-                <label className="block">
-                  Angle
-                  <input type="number" min={-90} max={90} value={wmAngle} onChange={(e) => (setWmAngle(Number(e.target.value) || 0), changed())} className={field} />
-                </label>
-              </div>
-              <label className="block">
-                See-through ({wmOpacity}% visible)
-                <input type="range" min={5} max={80} value={wmOpacity} onChange={(e) => (setWmOpacity(Number(e.target.value)), changed())} className="mt-1 w-full" />
-              </label>
-              <label className="flex items-center gap-2">
-                Colour <input type="color" value={wmColor} onChange={(e) => (setWmColor(e.target.value), changed())} />
-              </label>
-              <p className="text-xs text-muted">The watermark uses Helvetica, so it takes Latin letters, numbers and common symbols.</p>
-            </div>
-          )}
-        </div>
+        <p className="px-1 text-sm text-muted">
+          Need a watermark? <Link href="/watermark-pdf" className="font-medium text-accent underline-offset-4 hover:underline">Watermark PDF</Link> does text or logos in any language.
+        </p>
         {busy ? (
           <ProgressBar value={busy.value} label={busy.label} />
         ) : (
-          <Button variant="primary" className="w-full" disabled={!numbers && !(wm && wmText.trim())} onClick={apply}>
+          <Button variant="primary" className="w-full" disabled={!numbers} onClick={apply}>
             Apply
           </Button>
         )}
