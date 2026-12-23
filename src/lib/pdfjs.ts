@@ -22,7 +22,7 @@ export class PdfPasswordError extends Error {
 }
 
 /** Opens a PDF from bytes. A copy is passed so the caller's bytes stay intact. */
-export async function openPdf(data: Uint8Array, password?: string): Promise<PDFDocumentProxy> {
+export async function openPdf(data: Uint8Array, password?: string, extra: { fontExtraProperties?: boolean } = {}): Promise<PDFDocumentProxy> {
   const pdfjs = await loadPdfJs();
   const task = pdfjs.getDocument({
     data: data.slice(),
@@ -32,6 +32,7 @@ export async function openPdf(data: Uint8Array, password?: string): Promise<PDFD
     standardFontDataUrl: "/vendor/pdfjs/standard_fonts/",
     wasmUrl: "/vendor/pdfjs/wasm/",
     iccUrl: "/vendor/pdfjs/iccs/",
+    ...extra,
   });
   try {
     return await task.promise;
