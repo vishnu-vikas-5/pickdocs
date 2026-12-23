@@ -407,6 +407,7 @@ export async function wordToPdf(file: Blob, host: HTMLElement, progress?: (v: nu
     el.style.fontFamily = `"PDX ${mapFamily(fam)}", "PDX tamil", "PDX deva"`;
   }
   materialiseMarkers(body);
+  host.dataset.markers = String(body.querySelectorAll("[data-pd-marker]").length);
   await document.fonts.ready;
   await Promise.all([...body.querySelectorAll("img")].map((i) => (i.complete ? null : new Promise((r) => ((i.onload = r), (i.onerror = r))))));
 

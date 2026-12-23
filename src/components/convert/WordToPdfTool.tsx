@@ -36,6 +36,7 @@ export function WordToPdfTool() {
       setErr((e as Error).message || "This Word file couldn't be converted.");
     } finally {
       pdf?.loadingTask.destroy();
+      if (host.current) host.current.innerHTML = "";
       setBusy(null);
     }
   };

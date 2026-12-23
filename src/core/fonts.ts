@@ -65,12 +65,18 @@ export class FontLibrary {
     if (!p) {
       // fontkit's own subsetter damages some fonts (Arimo comes out blank), so
       // embed the whole font and empty the unused glyphs ourselves in finish().
-      p = this.load(file).then(async (bytes) => ({
+      p = this.load(file).then(async (raw) => {
+        // fontkit reads a few bytes past an empty last glyph; when the glyph
+        // table ends the file (Carlito, Cousine) that throws, so add padding.
+        const bytes = new Uint8Array(raw.length + 16);
+        bytes.set(raw);
+        return {
         bytes,
         pdf: await this.doc.embedFont(bytes, { subset: false }),
         check: fontkit.create(bytes) as unknown as FontkitFont,
         used: new Set<number>([0]),
-      }));
+        };
+      });
       this.embedded.set(file, p);
     }
     return p;
