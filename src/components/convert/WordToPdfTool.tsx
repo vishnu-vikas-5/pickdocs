@@ -16,6 +16,9 @@ export function WordToPdfTool() {
 
   useEffect(() => () => result?.previews.forEach((u) => URL.revokeObjectURL(u)), [result]);
 
+  // ?layout shows the browser's own layout under the result, for checking.
+  const debug = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("layout");
+
   const convert = async (f: File) => {
     setFile(f);
     setErr(null);
@@ -36,7 +39,7 @@ export function WordToPdfTool() {
       setErr((e as Error).message || "This Word file couldn't be converted.");
     } finally {
       pdf?.loadingTask.destroy();
-      if (host.current) host.current.innerHTML = "";
+      if (host.current && !debug) host.current.innerHTML = "";
       setBusy(null);
     }
   };
@@ -45,7 +48,7 @@ export function WordToPdfTool() {
   return (
     <div className="space-y-5">
       {/* The document is laid out here, out of sight, so it can be measured. */}
-      <div ref={host} aria-hidden className="pointer-events-none fixed left-[-30000px] top-0 opacity-0" />
+      <div ref={host} aria-hidden className={debug ? "order-last mt-8 overflow-auto bg-surface-2 p-4" : "pointer-events-none fixed left-[-30000px] top-0 opacity-0"} />
       {!file || (!busy && !result) ? (
         <>
           {err && <Alert tone="error">{err}</Alert>}

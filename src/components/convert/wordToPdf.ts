@@ -240,6 +240,8 @@ function collect(root: Element, skip: (el: Element) => boolean): Pieces {
   return out;
 }
 
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
 /** Word rects of a text node: [text, rect] for each word, split where lines wrap. */
 function words(t: Text): { text: string; r: DOMRect }[] {
   const s = t.data;
@@ -252,16 +254,24 @@ function words(t: Text): { text: string; r: DOMRect }[] {
     range.setEnd(t, m.index + m[0].length);
     const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
     if (!rects.length) continue;
-    if (rects.length === 1) out.push({ text: m[0], r: rects[0] });
-    else {
-      // A word split over two lines (rare): place it by characters.
+    // Shaped scripts (Hindi, Tamil) can give several boxes for one word on one
+    // line; keep the word whole so its letters are still shaped together.
+    const oneLine = rects.every((r) => Math.abs(r.top - rects[0].top) < rects[0].height * 0.5);
+    if (oneLine) {
+      const left = Math.min(...rects.map((r) => r.left));
+      const right = Math.max(...rects.map((r) => r.right));
+      const top = Math.min(...rects.map((r) => r.top));
+      const bottom = Math.max(...rects.map((r) => r.bottom));
+      out.push({ text: m[0], r: new DOMRect(left, top, right - left, bottom - top) });
+    } else {
+      // A word split over two lines (rare): place it by letter clusters.
       let i = 0;
-      for (const ch of m[0]) {
+      for (const { segment } of graphemes.segment(m[0])) {
         range.setStart(t, m.index + i);
-        range.setEnd(t, m.index + i + ch.length);
+        range.setEnd(t, m.index + i + segment.length);
         const cr = range.getClientRects()[0];
-        if (cr) out.push({ text: ch, r: cr });
-        i += ch.length;
+        if (cr) out.push({ text: segment, r: cr });
+        i += segment.length;
       }
     }
   }
@@ -468,6 +478,6 @@ export async function wordToPdf(file: Blob, host: HTMLElement, progress?: (v: nu
   progress?.(0.92, "Writing the PDF");
   await ctx.lib.finish();
   const bytes = await doc.save({ useObjectStreams: true });
-  host.innerHTML = "";
+  if (!new URLSearchParams(location.search).has("layout")) host.innerHTML = "";
   return { bytes, pages: doc.getPageCount(), missing: [...ctx.missing] };
 }
