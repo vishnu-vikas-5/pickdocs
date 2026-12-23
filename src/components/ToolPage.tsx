@@ -17,7 +17,7 @@ export function ToolPage({
     <div className="relative">
     <div aria-hidden className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-72 opacity-70" />
     <div className="relative mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-muted">
+      <nav aria-label="Breadcrumb" className="rise mb-4 text-sm text-muted">
         <Link href="/" className="hover:text-ink hover:underline">
           ← All tools
         </Link>
@@ -26,13 +26,15 @@ export function ToolPage({
       </nav>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl font-medium sm:text-5xl">{title}</h1>
-          <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted">{description}</p>
-          <PrivacyNote className="mt-4" />
+          <h1 style={{ animationDelay: "80ms" }} className="rise font-display text-4xl font-medium sm:text-5xl">{title}</h1>
+          <p style={{ animationDelay: "180ms" }} className="rise mt-3 max-w-2xl text-lg leading-relaxed text-muted">{description}</p>
+          <PrivacyNote className="rise mt-4 [animation-delay:280ms]" />
         </div>
         {actions && <div className="flex gap-2">{actions}</div>}
       </div>
-      {children}
+      <div style={{ animationDelay: "360ms" }} className="rise">
+        {children}
+      </div>
     </div>
     </div>
   );
