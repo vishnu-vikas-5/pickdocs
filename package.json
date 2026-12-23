@@ -9,6 +9,7 @@
     "dev": "next dev",
     "prebuild": "npm run vendor && npm run workers",
     "build": "next build",
+    "postbuild": "node scripts/build-sw.mjs",
     "start": "npx serve out",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",

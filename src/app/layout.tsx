@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
+import { InstallButton } from "@/components/Pwa";
 import { ThemeToggle, themeInitScript } from "@/components/ThemeToggle";
 import "./globals.css";
 
@@ -11,6 +12,11 @@ export const metadata: Metadata = {
   title: { default: "Pick Docs: edit, merge and shrink your documents", template: "%s · Pick Docs" },
   description: "Edit, merge and shrink your documents. Privately. A free PDF and image toolkit that runs entirely in your browser.",
   applicationName: "Pick Docs",
+  icons: {
+    icon: [{ url: "/favicon.ico" }, { url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" }],
+    apple: "/icons/apple-touch-icon.png",
+  },
+  appleWebApp: { capable: true, title: "Pick Docs", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -42,7 +48,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </span>
               Pick Docs
             </Link>
-            <ThemeToggle />
+            <div className="flex items-center gap-2">
+              <InstallButton />
+              <ThemeToggle />
+            </div>
           </div>
         </header>
         <main id="main" className="flex-1">
@@ -51,7 +60,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="border-t border-line">
           <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted sm:px-6">
             <p>Pick Docs runs in your browser. No uploads, no accounts, no tracking.</p>
-            <p>Free to use.</p>
+            <p className="flex flex-wrap gap-x-4 gap-y-1">
+              <span>Free to use. Works offline once loaded.</span>
+              <a className="hover:text-ink hover:underline" href="https://github.com/vishnu-vikas-5/pickdocs/blob/main/LICENSES.md">
+                Open-source licences
+              </a>
+            </p>
           </div>
         </footer>
       </body>
