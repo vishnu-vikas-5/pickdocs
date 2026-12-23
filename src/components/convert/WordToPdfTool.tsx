@@ -30,7 +30,7 @@ export function WordToPdfTool() {
       const res = await wordToPdf(f, host.current!, (value, label) => setBusy({ value, label }));
       pdf = await openPdf(res.bytes);
       const previews: string[] = [];
-      for (let i = 0; i < Math.min(res.pages, 6); i++) previews.push(await renderThumbnail(pdf, i, 260));
+      for (let i = 0; i < Math.min(res.pages, 6); i++) previews.push(await renderThumbnail(pdf, i, 560));
       setResult({ ...res, previews });
     } catch (e) {
       setErr((e as Error).message || "This Word file couldn't be converted.");
