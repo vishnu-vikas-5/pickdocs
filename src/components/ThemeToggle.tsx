@@ -38,4 +38,4 @@ export function ThemeToggle() {
 }
 
 /** Runs before paint to apply the saved or system theme without a flash. */
-export const themeInitScript = `(function(){document.documentElement.classList.add('js');try{var s=localStorage.getItem('pickdocs-theme');var d=s?s==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');}catch(e){}})();`;
+export const themeInitScript = `(function(){document.documentElement.classList.add('js');if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('loading');try{var s=localStorage.getItem('pickdocs-theme');var d=s?s==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');}catch(e){}})();`;

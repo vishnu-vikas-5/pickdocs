@@ -213,3 +213,47 @@ dialog::backdrop {
     transition-delay: 0ms !important;
   }
 }
+
+/* Full-screen loader (src/components/PageLoader.tsx). Shown only when scripts
+   run; a CSS fallback hides it after a few seconds in case they stop. */
+.page-loader {
+  display: none;
+}
+.js .page-loader {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--bg);
+  color: var(--text);
+  cursor: progress;
+  transition: transform 0.75s cubic-bezier(0.76, 0, 0.24, 1), border-radius 0.75s cubic-bezier(0.76, 0, 0.24, 1);
+  animation: loader-fallback 0s linear 6s forwards;
+}
+.page-loader-inner {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  transition: opacity 0.4s ease, transform 0.75s cubic-bezier(0.76, 0, 0.24, 1);
+}
+.page-loader-exit {
+  transform: translateY(-100%);
+  border-bottom-left-radius: 50% 6rem;
+  border-bottom-right-radius: 50% 6rem;
+}
+.page-loader-exit .page-loader-inner {
+  opacity: 0;
+  transform: translateY(-4rem);
+}
+.page-loader-line {
+  animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes loader-fallback {
+  to { visibility: hidden; }
+}
+/* Hold the page's entrance animations until the loader lifts. */
+.loading .rise,
+.loading .pop {
+  animation-play-state: paused;
+}
