@@ -410,7 +410,7 @@ export function EditTool() {
       <div className="space-y-4">
         {error && <Alert tone="error">{error}</Alert>}
         {opening ? (
-          <div className="rounded-2xl border border-line bg-surface p-8">
+          <div className="rounded-3xl border border-line bg-surface shadow-soft p-8">
             <ProgressBar value={opening.value} label={opening.label} />
           </div>
         ) : pending ? (
@@ -534,7 +534,7 @@ export function EditTool() {
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
-        <section className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+        <section className="space-y-3 rounded-3xl border border-line bg-surface shadow-soft p-4">
           <p className="truncate text-sm font-medium" title={loaded.name}>
             {loaded.name}
           </p>
@@ -654,7 +654,7 @@ function PasswordForm({ name, wrong, onSubmit, onCancel }: { name: string; wrong
   const [pw, setPw] = useState("");
   return (
     <form
-      className="mx-auto max-w-md space-y-3 rounded-2xl border border-line bg-surface p-6"
+      className="mx-auto max-w-md space-y-3 rounded-3xl border border-line bg-surface shadow-soft p-6"
       onSubmit={(e) => {
         e.preventDefault();
         if (pw) onSubmit(pw);
@@ -703,7 +703,7 @@ function Inspector(props: {
   if (selectedRun) {
     const r = selectedRun.run;
     return (
-      <section className="space-y-3 rounded-2xl border border-line bg-surface p-4 text-sm" aria-label="Text inspector">
+      <section className="space-y-3 rounded-3xl border border-line bg-surface shadow-soft p-4 text-sm" aria-label="Text inspector">
         <h2 className="font-semibold">Selected text</h2>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
           <dt className="text-muted">Font</dt>
@@ -781,7 +781,7 @@ function Inspector(props: {
 
   if (item) {
     return (
-      <section className="space-y-3 rounded-2xl border border-line bg-surface p-4 text-sm" aria-label="Item inspector">
+      <section className="space-y-3 rounded-3xl border border-line bg-surface shadow-soft p-4 text-sm" aria-label="Item inspector">
         <h2 className="font-semibold">{item.kind === "addText" ? "Added text" : item.kind === "image" ? "Image" : item.shape === "highlight" ? "Highlight" : "Shape"}</h2>
         {item.kind === "addText" && (
           <>
@@ -845,7 +845,7 @@ function Inspector(props: {
     );
   }
   return (
-    <section className="space-y-3 rounded-2xl border border-line bg-surface p-4 text-sm" aria-label="New item settings">
+    <section className="space-y-3 rounded-3xl border border-line bg-surface shadow-soft p-4 text-sm" aria-label="New item settings">
       <h2 className="font-semibold">New text and shapes</h2>
       {fontControls(style, (v) => setStyle({ ...style, ...v }))}
       <div className="grid grid-cols-2 gap-2">
@@ -869,7 +869,7 @@ function FormPanel({ fields, edits, onChange }: { fields: FieldInfo[]; edits: Ed
     return e ? e.value : f.value;
   };
   return (
-    <section className="space-y-3 rounded-2xl border border-line bg-surface p-4 text-sm" aria-labelledby="form-heading">
+    <section className="space-y-3 rounded-3xl border border-line bg-surface shadow-soft p-4 text-sm" aria-labelledby="form-heading">
       <h2 id="form-heading" className="font-semibold">
         Form fields ({fields.length})
       </h2>

@@ -164,7 +164,7 @@ export function CompressImageTool() {
           </div>
         </div>
         {error && <Alert tone="warning">{error}</Alert>}
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+        <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-surface shadow-soft">
           {rows.map((r, i) => {
             const res = r.result;
             const pct = res ? Math.round((1 - res.bytes.length / r.file.size) * 100) : 0;
@@ -217,7 +217,7 @@ export function CompressImageTool() {
       </section>
 
       <aside className="space-y-5">
-        <div className="space-y-4 rounded-2xl border border-line bg-surface p-4">
+        <div className="space-y-4 rounded-3xl border border-line bg-surface shadow-soft p-4">
           <h2 className="font-semibold">Settings</h2>
           <label className="block text-sm">
             Format
@@ -282,7 +282,7 @@ function Compare({ row }: { row: Row }) {
   const b = useObjectUrl(after);
   if (!a || !b) return null;
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4">
+    <div className="rounded-3xl border border-line bg-surface shadow-soft p-4">
       <p className="mb-2 text-sm">
         <span className="font-medium">{row.file.name}</span>: {formatBytes(row.file.size)} → {formatBytes(res.bytes.length)}. Zoom in on your device to check fine detail.
       </p>

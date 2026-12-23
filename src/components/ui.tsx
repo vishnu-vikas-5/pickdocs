@@ -3,7 +3,7 @@ import { IconLock } from "./icons";
 
 export function PrivacyNote({ className = "" }: { className?: string }) {
   return (
-    <p className={`inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1.5 text-sm text-accent-strong ${className}`}>
+    <p className={`inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent-soft px-3 py-1.5 text-sm text-accent-strong ${className}`}>
       <IconLock width={16} height={16} />
       Your files never leave your device.
     </p>
@@ -12,8 +12,8 @@ export function PrivacyNote({ className = "" }: { className?: string }) {
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-white hover:bg-accent-strong dark:text-[#06211e]",
-  secondary: "border border-line bg-surface text-ink hover:bg-surface-2",
+  primary: "bg-accent text-white shadow-soft hover:bg-accent-strong dark:text-[#06211e]",
+  secondary: "border border-line bg-surface text-ink shadow-soft hover:bg-surface-2",
   ghost: "text-ink hover:bg-surface-2",
   danger: "border border-line bg-surface text-danger hover:bg-danger-soft",
 };
@@ -26,7 +26,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-[color,background-color,transform] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
       {...props}
     />
   );

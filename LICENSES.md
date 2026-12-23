@@ -39,6 +39,16 @@ are served next to the fonts in `/vendor/fonts/*-LICENSE.txt`.
 | [React](https://github.com/facebook/react) 19, react-dom, scheduler | Interface | MIT |
 | [Next.js](https://github.com/vercel/next.js) 16 runtime, @swc/helpers, styled-jsx | App framework | MIT, Apache-2.0, MIT |
 
+### Interface fonts
+
+Downloaded by Next.js at build time and served from the Pick Docs site itself,
+so no font request goes to Google when you use the app.
+
+| Font | Used for | Licence |
+| --- | --- | --- |
+| [Fraunces](https://github.com/undercasetype/Fraunces) | Headings | SIL Open Font License 1.1 |
+| [Geist and Geist Mono](https://github.com/vercel/geist-font) | Body text | SIL Open Font License 1.1 |
+
 ### Fonts bundled for missing characters
 
 Used only when you pick one as a stand-in for a character the PDF's own font

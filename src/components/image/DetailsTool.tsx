@@ -321,7 +321,7 @@ function ImageDetails({
           </div>
         )}
 
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-3xl border border-line bg-surface shadow-soft p-4">
           <h2 className="font-semibold">{doc.name}</h2>
           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted">Size</dt>
@@ -348,7 +348,7 @@ function ImageDetails({
           const rows = g.keys.filter(([k]) => all[k] !== undefined && fmtValue(all[k]) !== "");
           if (!rows.length) return null;
           return (
-            <div key={g.title} className="rounded-2xl border border-line bg-surface p-4">
+            <div key={g.title} className="rounded-3xl border border-line bg-surface shadow-soft p-4">
               <h3 className="font-semibold">{g.title}</h3>
               <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
                 {rows.map(([k, label]) => (
@@ -374,7 +374,7 @@ function ImageDetails({
       <aside className="space-y-4">
         {!editable && <Alert tone="info">Editing works for JPEG and PNG. For {doc.kind.toUpperCase()} files, use Compress image to make a copy without metadata.</Alert>}
         {editable && (
-          <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+          <div className="space-y-3 rounded-3xl border border-line bg-surface shadow-soft p-4">
             <h2 className="font-semibold">Edit details</h2>
             <Field label="Date taken">
               <input type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
@@ -399,7 +399,7 @@ function ImageDetails({
             </Button>
           </div>
         )}
-        <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+        <div className="space-y-3 rounded-3xl border border-line bg-surface shadow-soft p-4">
           <Field label="File name">
             <div className="flex items-center gap-1">
               <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
@@ -417,7 +417,7 @@ function ImageDetails({
 
 function RawBlock({ title, data }: { title: string; data: Dict }) {
   return (
-    <details className="rounded-2xl border border-line bg-surface p-4">
+    <details className="rounded-3xl border border-line bg-surface shadow-soft p-4">
       <summary className="cursor-pointer font-semibold">
         {title} ({Object.keys(data).length} fields)
       </summary>
@@ -437,7 +437,7 @@ function PasswordForm({ wrong, onSubmit, onCancel }: { wrong: boolean; onSubmit:
   const [pw, setPw] = useState("");
   return (
     <form
-      className="max-w-md space-y-3 rounded-2xl border border-line bg-surface p-4"
+      className="max-w-md space-y-3 rounded-3xl border border-line bg-surface shadow-soft p-4"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit(pw);
@@ -488,7 +488,7 @@ function PdfDetails({ doc, setDoc, setError, setMessage }: { doc: PdfDoc; setDoc
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
       <section className="space-y-4">
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-3xl border border-line bg-surface shadow-soft p-4">
           <h2 className="font-semibold">{doc.name}</h2>
           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted">Size</dt>
@@ -509,7 +509,7 @@ function PdfDetails({ doc, setDoc, setError, setMessage }: { doc: PdfDoc; setDoc
         {doc.info.hasXmp && <Alert tone="info">This PDF also has an XMP metadata packet. Some apps show that instead of the fields here. Remove all properties clears both.</Alert>}
       </section>
       <aside className="space-y-4">
-        <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+        <div className="space-y-3 rounded-3xl border border-line bg-surface shadow-soft p-4">
           <h2 className="font-semibold">Document properties</h2>
           {INFO_FIELDS.map((k) => (
             <Field key={k} label={FIELD_LABEL[k]}>
@@ -526,7 +526,7 @@ function PdfDetails({ doc, setDoc, setError, setMessage }: { doc: PdfDoc; setDoc
             Remove all properties
           </Button>
         </div>
-        <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+        <div className="space-y-3 rounded-3xl border border-line bg-surface shadow-soft p-4">
           <Field label="File name">
             <div className="flex items-center gap-1">
               <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />

@@ -95,7 +95,7 @@ export function CompressTool() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
       <section className="space-y-4">
-        <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+        <div className="flex items-center gap-3 rounded-3xl border border-line bg-surface shadow-soft p-4">
           <IconFile className="text-muted" />
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium">{file.name}</p>
@@ -175,7 +175,7 @@ export function CompressTool() {
       </section>
 
       <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
-        <section className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+        <section className="space-y-3 rounded-3xl border border-line bg-surface shadow-soft p-4">
           {busy ? (
             <ProgressBar value={busy.value} label={busy.label} />
           ) : (

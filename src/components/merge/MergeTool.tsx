@@ -222,7 +222,7 @@ export function MergeTool() {
   return (
     <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
       <aside className="space-y-4">
-        <section aria-labelledby="files-heading" className="rounded-2xl border border-line bg-surface p-4">
+        <section aria-labelledby="files-heading" className="rounded-3xl border border-line bg-surface shadow-soft p-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 id="files-heading" className="font-semibold">
               Files ({files.length})
@@ -254,7 +254,7 @@ export function MergeTool() {
           </div>
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+        <section className="space-y-3 rounded-3xl border border-line bg-surface shadow-soft p-4">
           <p className="text-sm text-muted">
             {mergeable.length} page{mergeable.length === 1 ? "" : "s"} from {readyFiles.length} file
             {readyFiles.length === 1 ? "" : "s"}
@@ -292,7 +292,7 @@ export function MergeTool() {
           <p className="text-xs text-muted">Drag pages, or use the arrow buttons. Rotation is applied when you merge.</p>
         </div>
         {mergeable.length === 0 ? (
-          <p className="rounded-2xl border border-line bg-surface p-6 text-center text-muted">No pages yet.</p>
+          <p className="rounded-3xl border border-line bg-surface shadow-soft p-6 text-center text-muted">No pages yet.</p>
         ) : (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onPageDragEnd}>
             <SortableContext items={mergeable.map((p) => p.id)} strategy={rectSortingStrategy}>

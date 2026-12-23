@@ -199,7 +199,7 @@ export function EnhanceTool() {
       </section>
 
       <aside className="space-y-5">
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-3xl border border-line bg-surface shadow-soft p-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-semibold">Adjust</h2>
             <Button variant="ghost" onClick={() => setAdj(NO_ADJUSTMENTS)}>
@@ -217,7 +217,7 @@ export function EnhanceTool() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-3xl border border-line bg-surface shadow-soft p-4">
           <h2 className="font-semibold">Document mode</h2>
           <label className="mt-3 flex items-center gap-2 text-sm">
             <input type="checkbox" checked={straighten} onChange={(e) => toggleStraighten(e.target.checked)} />
@@ -236,7 +236,7 @@ export function EnhanceTool() {
           </fieldset>
         </div>
 
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-3xl border border-line bg-surface shadow-soft p-4">
           <h2 className="font-semibold">Download</h2>
           <label className="mt-3 flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1" checked={upscale && !tooBigToUpscale} disabled={tooBigToUpscale} onChange={(e) => setUpscale(e.target.checked)} />
