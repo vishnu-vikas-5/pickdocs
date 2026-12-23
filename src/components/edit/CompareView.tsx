@@ -3,7 +3,12 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useEffect, useRef, useState } from "react";
 
+// One render at a time per canvas: pdf.js refuses a second render on a canvas
+// that is still drawing, which left the edited side blank after quick edits.
+const running = new WeakMap<HTMLCanvasElement, { cancel: () => void }>();
+
 async function renderTo(doc: PDFDocumentProxy, page: number, width: number, canvas: HTMLCanvasElement) {
+  running.get(canvas)?.cancel();
   const p = await doc.getPage(page + 1);
   const base = p.getViewport({ scale: 1 });
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -12,7 +17,14 @@ async function renderTo(doc: PDFDocumentProxy, page: number, width: number, canv
   canvas.height = Math.floor(vp.height);
   canvas.style.width = `${width}px`;
   canvas.style.height = `${vp.height / dpr}px`;
-  await p.render({ canvas, viewport: vp }).promise;
+  running.get(canvas)?.cancel();
+  const task = p.render({ canvas, viewport: vp });
+  running.set(canvas, task);
+  try {
+    await task.promise;
+  } finally {
+    if (running.get(canvas) === task) running.delete(canvas);
+  }
 }
 
 export function CompareView({ original, edited, pageCount, initialPage, width }: { original: PDFDocumentProxy; edited: PDFDocumentProxy; pageCount: number; initialPage: number; width: number }) {

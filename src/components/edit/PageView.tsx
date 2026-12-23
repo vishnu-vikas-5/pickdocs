@@ -158,7 +158,33 @@ export function PageView(props: PageViewProps) {
         <div className="pointer-events-none absolute right-2 top-2 rounded bg-surface/90 px-2 py-0.5 text-xs text-muted">Rendering…</div>
       )}
       {view && (
-        <div className="absolute inset-0">
+        <div
+          className="absolute inset-0"
+          // In a drawing mode the page itself is the control: click or drag with a
+          // mouse or finger, or press Enter to place the item in the middle.
+          {...(drawing
+            ? {
+                role: "button",
+                tabIndex: 0,
+                "aria-label": `Page ${pageIndex + 1}: ${mode === "addText" ? "click where the new text should go, or press Enter to place it in the middle" : "drag to draw, or press Enter to add one in the middle"}`,
+                onKeyDown: (e: React.KeyboardEvent) => {
+                  if (e.key !== "Enter" && e.key !== " ") return;
+                  e.preventDefault();
+                  const inv = invert(view.m);
+                  const cx = view.w / 2, cy = view.h / 2;
+                  if (mode === "addText") {
+                    const [px, py] = pt(inv, cx - 60, cy);
+                    props.onCreateAt(pageIndex, px, py, 0, 0);
+                    return;
+                  }
+                  const [ax, ay] = pt(inv, cx - 70, cy - 35);
+                  const [bx, by] = pt(inv, cx + 70, cy + 35);
+                  if (mode === "line") props.onCreateAt(pageIndex, ax, ay, bx - ax, by - ay);
+                  else props.onCreateAt(pageIndex, Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay));
+                },
+              }
+            : {})}
+        >
           {mode === "select" &&
             info.runs.map((run) => {
               const b = box(run.quad);
