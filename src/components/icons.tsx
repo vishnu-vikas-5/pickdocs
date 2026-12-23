@@ -68,3 +68,18 @@ export const IconFile = (p: P) => (
 export const IconX = (p: P) => (
   <svg {...base(p)}><path d="M6 6l12 12M18 6 6 18" /></svg>
 );
+export const IconSplit = (p: P) => (
+  <svg {...base(p)}><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M8.6 7.6 20 18" /><path d="M8.6 16.4 20 6" /></svg>
+);
+export const IconPdfToImages = (p: P) => (
+  <svg {...base(p)}><path d="M10 3H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1" /><rect x="10" y="9" width="11" height="12" rx="2" /><circle cx="14" cy="13" r="1.2" /><path d="M21 18l-3-3-5 5" /></svg>
+);
+export const IconImagesToPdf = (p: P) => (
+  <svg {...base(p)}><rect x="3" y="3" width="10" height="8" rx="1.5" /><path d="m3 9 3-3 3 3" /><path d="M14 13h-1a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-6" /><path d="M17 3v7m0 0-2.5-2.5M17 10l2.5-2.5" /></svg>
+);
+export const IconStamp = (p: P) => (
+  <svg {...base(p)}><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /><path d="M8 13.5l8-3" /><path d="M10 18h4" /></svg>
+);
+export const IconHide = (p: P) => (
+  <svg {...base(p)}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 15l3-3 2 2" /><rect x="13" y="11" width="6" height="5" rx="1" /><path d="M14.5 11V9.5a1.5 1.5 0 0 1 3 0V11" /></svg>
+);

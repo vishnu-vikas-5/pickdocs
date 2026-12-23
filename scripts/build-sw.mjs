@@ -17,7 +17,7 @@ function walk(dir) {
 }
 const url = (p) => "/" + relative(pub, p).split("\\").join("/");
 
-const pages = ["/", "/edit-pdf", "/merge-pdf", "/compress-pdf", "/enhance-image", "/compress-image", "/image-details"];
+const pages = ["/", "/edit-pdf", "/merge-pdf", "/compress-pdf", "/split-pdf", "/pdf-to-images", "/images-to-pdf", "/stamp-pdf", "/enhance-image", "/compress-image", "/image-details", "/hide-text"];
 const files = [
   ...walk(join(pub, "workers")),
   ...walk(join(pub, "vendor", "qpdf")),

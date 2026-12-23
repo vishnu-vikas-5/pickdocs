@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { IconCompress, IconEdit, IconImageSmall, IconInfo, IconLock, IconMerge, IconSparkle } from "@/components/icons";
+import { IconCompress, IconEdit, IconHide, IconImageSmall, IconImagesToPdf, IconInfo, IconLock, IconMerge, IconPdfToImages, IconSparkle, IconSplit, IconStamp } from "@/components/icons";
 import { Reveal } from "@/components/Reveal";
 import { TOOLS, type ToolId } from "@/lib/tools";
 
@@ -10,6 +10,11 @@ const ICONS: Record<ToolId, typeof IconEdit> = {
   "enhance-image": IconSparkle,
   "compress-image": IconImageSmall,
   "image-details": IconInfo,
+  "split-pdf": IconSplit,
+  "pdf-to-images": IconPdfToImages,
+  "images-to-pdf": IconImagesToPdf,
+  "stamp-pdf": IconStamp,
+  "hide-text": IconHide,
 };
 
 export default function Home() {
@@ -39,7 +44,7 @@ export default function Home() {
                 <span aria-hidden>→</span>
               </Link>
               <a href="#tools" className="inline-flex min-h-12 items-center rounded-full px-5 text-base font-medium text-ink hover:bg-surface-2">
-                See all six tools
+                See all eleven tools
               </a>
             </div>
           </div>
@@ -74,8 +79,8 @@ export default function Home() {
           </Link>
           </Reveal>
 
-          <ToolGroup title="PDF" tone="accent" tools={pdf} cols="sm:grid-cols-2" />
-          <ToolGroup title="Images" tone="warm" tools={images} cols="sm:grid-cols-2 lg:grid-cols-3" />
+          <ToolGroup title="PDF" tone="accent" tools={pdf} cols="sm:grid-cols-2 lg:grid-cols-3" />
+          <ToolGroup title="Images" tone="warm" tools={images} cols="sm:grid-cols-2 lg:grid-cols-4" />
         </section>
 
         <Reveal as="section" aria-labelledby="privacy-heading" className="mt-24 overflow-hidden rounded-3xl bg-ink px-6 py-12 text-bg sm:px-12">
