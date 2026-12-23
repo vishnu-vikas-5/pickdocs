@@ -7,6 +7,7 @@ import { applyEdits, type Edit } from "@/core/edit/engine";
 import { decryptIfNeeded, openForEdit, PasswordNeeded, type OpenedDocument } from "@/core/edit/document";
 import { compressPdf, compressToTarget, PRESETS, type CompressOptions } from "@/core/compress";
 import { offscreenCodec } from "./codec-offscreen";
+import { clearPdfInfo, readPdfInfo, writePdfInfo, type PdfInfoEdits } from "@/core/pdfinfo";
 
 let editing: OpenedDocument | null = null;
 const fontCache = new Map<string, Promise<Uint8Array>>();
@@ -84,6 +85,27 @@ expose({
     progress(1, "Done");
     const buf = result.bytes.slice().buffer;
     return { value: { bytes: buf, problems: result.problems }, transfer: [buf] };
+  },
+
+  async pdfInfo(args: { data: ArrayBuffer; password?: string }) {
+    const q = await loadQpdf();
+    let prepared;
+    try {
+      prepared = decryptIfNeeded(q, new Uint8Array(args.data), args.password);
+    } catch (err) {
+      if (err instanceof PasswordNeeded) throw new WorkerError(err.message, err.incorrect ? "password-wrong" : "password");
+      throw err;
+    }
+    const info = await readPdfInfo(prepared.bytes);
+    return { value: { ...info, decrypted: prepared.decrypted } };
+  },
+
+  async pdfSetInfo(args: { data: ArrayBuffer; password?: string; edits: PdfInfoEdits }) {
+    const q = await loadQpdf();
+    const prepared = decryptIfNeeded(q, new Uint8Array(args.data), args.password);
+    const out = args.edits.clearAll ? await clearPdfInfo(q, prepared.bytes) : await writePdfInfo(prepared.bytes, args.edits);
+    const buf = out.slice().buffer;
+    return { value: { bytes: buf }, transfer: [buf] };
   },
 
   async compress(
