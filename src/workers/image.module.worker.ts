@@ -9,6 +9,7 @@ import { initResize } from "@jsquash/resize";
 import { expose, WorkerError } from "./expose";
 import { applyAdjustments, cleanDocument, detectPage, warpQuad, type Adjustments, type Img, type Point } from "@/core/image/pixels";
 import { compressPixels, encode, resize, setCodecInit, type Format } from "@/core/image/codecs";
+import { capacityBytes, hideText, inspect, revealText, StegoError } from "@/core/image/stego";
 
 const V = "/vendor/jsquash/";
 const locateFile = (p: string) => V + p;
@@ -24,8 +25,10 @@ setCodecInit(async () => {
 
 const MAX_PIXELS = 60_000_000;
 
-async function decode(data: ArrayBuffer, type: string): Promise<Img> {
-  const bmp = await createImageBitmap(new Blob([data], { type }));
+async function decode(data: ArrayBuffer, type: string, exact = false): Promise<Img> {
+  const blob = new Blob([data], { type });
+  // For hidden messages every value must come through untouched.
+  const bmp = exact ? await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" }) : await createImageBitmap(blob);
   if (bmp.width * bmp.height > MAX_PIXELS) throw new WorkerError("This image is too large to process in the browser (over 60 megapixels).", "too-large");
   const c = new OffscreenCanvas(bmp.width, bmp.height);
   const g = c.getContext("2d")!;
@@ -34,6 +37,9 @@ async function decode(data: ArrayBuffer, type: string): Promise<Img> {
   const id = g.getImageData(0, 0, c.width, c.height);
   return { data: id.data, width: id.width, height: id.height };
 }
+
+// Pictures opened in the hide-a-message tool.
+const stego = new Map<string, Img>();
 
 // Images opened in the Enhance tool, kept here so the page does not resend them.
 const images = new Map<string, { full: Img; preview: Img }>();
@@ -103,7 +109,42 @@ expose({
     return { value: { bytes: buf, width: res.width, height: res.height, quality: res.quality, original: res.original }, transfer: [buf] };
   },
 
+  async stegoOpen(args: { id: string; data: ArrayBuffer; type: string }) {
+    const img = await decode(args.data, args.type, true);
+    stego.set(args.id, img);
+    return { value: { width: img.width, height: img.height, capacity: capacityBytes(img), hidden: inspect(img) } };
+  },
+
+  async stegoHide(args: { id: string; text: string; password?: string }, progress) {
+    const img = stego.get(args.id);
+    if (!img) throw new WorkerError("Open the picture again.", "state");
+    progress(0.2, args.password ? "Locking the message with your password" : "Hiding the message");
+    let data;
+    try {
+      data = await hideText(img, args.text, args.password);
+    } catch (err) {
+      if (err instanceof StegoError) throw new WorkerError(err.message, err.code);
+      throw err;
+    }
+    progress(0.6, "Saving as PNG");
+    const bytes = (await encode({ data, width: img.width, height: img.height }, "png", 100)).slice();
+    progress(1, "Done");
+    return { value: { bytes: bytes.buffer }, transfer: [bytes.buffer] };
+  },
+
+  async stegoReveal(args: { id: string; password?: string }) {
+    const img = stego.get(args.id);
+    if (!img) throw new WorkerError("Open the picture again.", "state");
+    try {
+      return { value: { text: await revealText(img, args.password) } };
+    } catch (err) {
+      if (err instanceof StegoError) throw new WorkerError(err.message, err.code);
+      throw err;
+    }
+  },
+
   async release(args: { id: string }) {
+    stego.delete(args.id);
     images.delete(args.id);
     return { value: true };
   },
