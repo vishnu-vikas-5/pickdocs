@@ -60,7 +60,7 @@ export function ProgressBar({ value, label }: { value: number; label?: string })
         aria-valuenow={pct}
         aria-label={label ?? "Progress"}
       >
-        <div className="h-full rounded-full bg-accent transition-[width] duration-200" style={{ width: `${pct}%` }} />
+        <div className="bar-shimmer h-full rounded-full bg-accent transition-[width] duration-300 ease-out" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

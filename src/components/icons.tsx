@@ -83,3 +83,15 @@ export const IconStamp = (p: P) => (
 export const IconHide = (p: P) => (
   <svg {...base(p)}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 15l3-3 2 2" /><rect x="13" y="11" width="6" height="5" rx="1" /><path d="M14.5 11V9.5a1.5 1.5 0 0 1 3 0V11" /></svg>
 );
+export const IconToWord = (p: P) => (
+  <svg {...base(p)}><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /><path d="m7.5 12 1.3 5 1.7-4 1.7 4 1.3-5" /></svg>
+);
+export const IconToPdf = (p: P) => (
+  <svg {...base(p)}><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /><path d="M8 17v-4h1.5a1.25 1.25 0 0 1 0 2.5H8" /><path d="M13 13v4h1a2 2 0 0 0 0-4z" /></svg>
+);
+export const IconWatermark = (p: P) => (
+  <svg {...base(p)}><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /><path d="M12 11.5c1.6 2 2.5 3.3 2.5 4.4a2.5 2.5 0 0 1-5 0c0-1.1.9-2.4 2.5-4.4z" /></svg>
+);
+export const IconWatermarkPhoto = (p: P) => (
+  <svg {...base(p)}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 16 5-5 4 4" /><path d="M17 8.5c1 1.3 1.6 2.1 1.6 2.8a1.6 1.6 0 0 1-3.2 0c0-.7.6-1.5 1.6-2.8z" /></svg>
+);

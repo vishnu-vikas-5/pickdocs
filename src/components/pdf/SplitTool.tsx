@@ -75,11 +75,11 @@ export function SplitTool() {
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
       <section className="min-w-0 space-y-4">
         <FileBar name={pdf.name} detail={`${pdf.pages} page${pdf.pages === 1 ? "" : "s"}`} onStartOver={reset} />
-        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
+        <ul className="stagger grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
           {Array.from({ length: pdf.pages }, (_, i) => {
             const on = mode === "pick" ? picked.has(i) : selectedPages.has(i);
             return (
-              <li key={i}>
+              <li key={i} style={{ "--i": i } as React.CSSProperties}>
                 <button
                   type="button"
                   onClick={() => {

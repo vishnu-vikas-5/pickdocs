@@ -155,6 +155,84 @@ body {
   filter: none;
 }
 
+/* Items in a list (thumbnails, results) pop in one after another; stagger with animationDelay. */
+@keyframes item-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.reveal-item {
+  animation: item-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.stagger > * {
+  animation: item-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(min(var(--i, 0), 14) * 45ms);
+}
+
+/* Headlines appear word by word. */
+.word-rise > span {
+  display: inline-block;
+  animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 75ms + 140ms);
+}
+
+/* A soft band of light crosses a card once it appears, and again on hover. */
+.sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.45) 50%, transparent 62%);
+  transform: translateX(-130%);
+}
+.dark .sheen::after {
+  background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.07) 50%, transparent 62%);
+}
+.js .reveal[data-shown] .sheen::after {
+  animation: sweep 1.3s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--delay, 0ms) + 350ms) both;
+}
+.sheen:hover::after {
+  animation: sweep 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes sweep {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(130%); }
+}
+
+/* Tool settings slide in from the side just after the page. */
+@keyframes side-in {
+  from { opacity: 0; transform: translateX(22px); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.tool-area aside {
+  animation: side-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both;
+}
+.tool-area section {
+  animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+
+/* Progress bars shimmer while they work. */
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.bar-shimmer {
+  background-image: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.35) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* Buttons and links give a small press. */
+button:not(:disabled):active,
+a.press:active {
+  transform: scale(0.97);
+}
+
 /* The edited word in the hero drawing: the old amount fades out, the new one in. */
 @keyframes swap-out {
   0%, 35% { opacity: 1; transform: none; }

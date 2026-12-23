@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { IconCompress, IconEdit, IconHide, IconImageSmall, IconImagesToPdf, IconInfo, IconLock, IconMerge, IconPdfToImages, IconSparkle, IconSplit, IconStamp } from "@/components/icons";
+import type React from "react";
+import { IconCompress, IconEdit, IconHide, IconImageSmall, IconImagesToPdf, IconInfo, IconLock, IconMerge, IconPdfToImages, IconSparkle, IconSplit, IconStamp, IconToPdf, IconToWord, IconWatermark, IconWatermarkPhoto } from "@/components/icons";
 import { Reveal } from "@/components/Reveal";
 import { TOOLS, type ToolId } from "@/lib/tools";
 
@@ -15,6 +16,10 @@ const ICONS: Record<ToolId, typeof IconEdit> = {
   "images-to-pdf": IconImagesToPdf,
   "stamp-pdf": IconStamp,
   "hide-text": IconHide,
+  "pdf-to-word": IconToWord,
+  "word-to-pdf": IconToPdf,
+  "watermark-pdf": IconWatermark,
+  "watermark-image": IconWatermarkPhoto,
 };
 
 export default function Home() {
@@ -32,8 +37,15 @@ export default function Home() {
               <IconLock width={14} height={14} className="text-accent" />
               Your files never leave your device.
             </p>
-            <h1 style={{ animationDelay: "160ms" }} className="rise font-display mt-6 text-5xl leading-[1.04] font-medium sm:text-6xl">
-              Edit, merge and shrink your documents. <em className="font-normal text-accent italic">Privately.</em>
+            <h1 className="word-rise font-display mt-6 text-5xl leading-[1.04] font-medium sm:text-6xl">
+              {"Edit, merge and shrink your documents.".split(" ").map((w, i) => (
+                <span key={i} style={{ "--i": i } as React.CSSProperties}>
+                  {w}&nbsp;
+                </span>
+              ))}
+              <span style={{ "--i": 7 } as React.CSSProperties}>
+                <em className="font-normal text-accent italic">Privately.</em>
+              </span>
             </h1>
             <p style={{ animationDelay: "300ms" }} className="rise mt-6 max-w-xl text-lg leading-relaxed text-muted">
               A free PDF and image toolkit that does all of its work right here in your browser, on your phone or your computer. No uploads, no sign-up, nothing to install.
@@ -44,7 +56,7 @@ export default function Home() {
                 <span aria-hidden>→</span>
               </Link>
               <a href="#tools" className="inline-flex min-h-12 items-center rounded-full px-5 text-base font-medium text-ink hover:bg-surface-2">
-                See all eleven tools
+                See all fifteen tools
               </a>
             </div>
           </div>
@@ -80,7 +92,7 @@ export default function Home() {
           </Reveal>
 
           <ToolGroup title="PDF" tone="accent" tools={pdf} cols="sm:grid-cols-2 lg:grid-cols-3" />
-          <ToolGroup title="Images" tone="warm" tools={images} cols="sm:grid-cols-2 lg:grid-cols-4" />
+          <ToolGroup title="Images" tone="warm" tools={images} cols="sm:grid-cols-2 lg:grid-cols-3" />
         </section>
 
         <Reveal as="section" aria-labelledby="privacy-heading" className="mt-24 overflow-hidden rounded-3xl bg-ink px-6 py-12 text-bg sm:px-12">
@@ -142,10 +154,10 @@ function ToolGroup({ title, tone, tools, cols }: { title: string; tone: "accent"
       <h3 className="mb-3 text-xs font-semibold tracking-[0.18em] text-muted uppercase">{title}</h3>
       <ul className={`grid gap-4 ${cols}`}>
         {tools.map((tool, i) => (
-          <Reveal as="li" key={tool.id} delay={i * 110}>
+          <Reveal as="li" key={tool.id} delay={i * 90}>
             <Link
               href={tool.href}
-              className="group flex h-full flex-col rounded-3xl border border-line bg-surface p-6 shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-lift"
+              className="sheen press group flex h-full flex-col rounded-3xl border border-line bg-surface p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift"
             >
               <div className="flex items-start justify-between">
                 <ToolIcon id={tool.id} tone={tone} />

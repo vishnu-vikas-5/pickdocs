@@ -93,9 +93,9 @@ export function PdfToImagesTool() {
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
       <section className="min-w-0 space-y-4">
         <FileBar name={pdf.name} detail={`${pdf.pages} page${pdf.pages === 1 ? "" : "s"}`} onStartOver={reset} />
-        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
+        <ul className="stagger grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
           {Array.from({ length: Math.min(pdf.pages, 60) }, (_, i) => (
-            <li key={i} className="rounded-2xl border border-line bg-surface p-2">
+            <li key={i} style={{ "--i": i } as React.CSSProperties} className="rounded-2xl border border-line bg-surface p-2">
               <Thumbnail doc={pdf.doc} cacheKey={pdf.key} pageIndex={i} rotate={0} width={140} alt={`Page ${i + 1}`} />
               <span className="mt-1.5 block text-xs text-muted">Page {i + 1}</span>
             </li>

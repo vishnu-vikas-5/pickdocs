@@ -26,13 +26,20 @@ export function ToolPage({
       </nav>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 style={{ animationDelay: "80ms" }} className="rise font-display text-4xl font-medium sm:text-5xl">{title}</h1>
+          <h1 className="word-rise font-display text-4xl font-medium sm:text-5xl">
+            {title.split(" ").map((w, i) => (
+              <span key={i} style={{ "--i": i } as React.CSSProperties}>
+                {w}
+                {i < title.split(" ").length - 1 ? "\u00a0" : ""}
+              </span>
+            ))}
+          </h1>
           <p style={{ animationDelay: "180ms" }} className="rise mt-3 max-w-2xl text-lg leading-relaxed text-muted">{description}</p>
           <PrivacyNote className="rise mt-4 [animation-delay:280ms]" />
         </div>
         {actions && <div className="flex gap-2">{actions}</div>}
       </div>
-      <div style={{ animationDelay: "360ms" }} className="rise">
+      <div style={{ animationDelay: "360ms" }} className="rise tool-area">
         {children}
       </div>
     </div>
