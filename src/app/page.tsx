@@ -3,6 +3,16 @@ import { IconCompress, IconEdit, IconImageSmall, IconInfo, IconMerge, IconSparkl
 import { PrivacyNote } from "@/components/ui";
 import { TOOLS, type ToolId } from "@/lib/tools";
 
+// Edit PDF gets its own row; the PDF tools share the next, the image tools the last.
+const SPAN: Record<ToolId, string> = {
+  "edit-pdf": "sm:col-span-2 lg:col-span-6",
+  "merge-pdf": "lg:col-span-3",
+  "compress-pdf": "lg:col-span-3",
+  "enhance-image": "lg:col-span-2",
+  "compress-image": "lg:col-span-2",
+  "image-details": "sm:col-span-2 lg:col-span-2",
+};
+
 const ICONS: Record<ToolId, typeof IconEdit> = {
   "edit-pdf": IconEdit,
   "merge-pdf": IconMerge,
@@ -27,16 +37,16 @@ export default function Home() {
         <h2 id="tools-heading" className="sr-only">
           Tools
         </h2>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
           {TOOLS.map((tool) => {
             const Icon = ICONS[tool.id];
             const primary = tool.id === "edit-pdf";
             return (
-              <li key={tool.id} className={primary ? "sm:col-span-2 lg:col-span-1 lg:row-span-2" : ""}>
+              <li key={tool.id} className={SPAN[tool.id]}>
                 <Link
                   href={tool.href}
                   className={`group flex h-full flex-col rounded-2xl border bg-surface p-5 transition-colors hover:border-accent ${
-                    primary ? "border-accent/50 lg:justify-center lg:p-7" : "border-line"
+                    primary ? "border-accent/50 sm:p-7" : "border-line"
                   }`}
                 >
                   <div className="flex items-center justify-between">
