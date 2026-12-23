@@ -63,6 +63,7 @@ export function EditTool() {
   const [editingRun, setEditingRun] = useState<{ page: number; runId: string } | null>(null);
   const [glyphDialog, setGlyphDialog] = useState<{ edit: TextEdit; problem: EditProblem } | null>(null);
   const [signatureOpen, setSignatureOpen] = useState(false);
+  const [newText, setNewText] = useState<{ page: number; x: number; y: number } | null>(null);
   const [compare, setCompare] = useState(false);
   const [width, setWidth] = useState(800);
   const [fontMap, setFontMap] = useState<Map<string, string>>(new Map());
@@ -344,12 +345,7 @@ export function EditTool() {
   const onCreateAt = (page: number, x: number, y: number, w: number, h: number) => {
     setCurrentPage(page);
     if (mode === "addText") {
-      const text = window.prompt("Text to add");
-      if (!text) return;
-      const id = newId("txt");
-      commit([...edits, { kind: "addText", id, page, x, y, text, size: style.size, color: hexToRgb(style.color), font: { kind: "bundled", key: style.font, style: style.fontStyle } }]);
-      setSelection({ kind: "item", id });
-      setMode("select");
+      setNewText({ page, x, y });
       return;
     }
     const id = newId("shp");
@@ -371,6 +367,16 @@ export function EditTool() {
       },
     ]);
     setSelection({ kind: "item", id });
+  };
+
+  const addTextAt = (text: string) => {
+    if (!newText || !text.trim()) return setNewText(null);
+    const { page, x, y } = newText;
+    const id = newId("txt");
+    commit([...edits, { kind: "addText", id, page, x, y, text, size: style.size, color: hexToRgb(style.color), font: { kind: "bundled", key: style.font, style: style.fontStyle } }]);
+    setSelection({ kind: "item", id });
+    setMode("select");
+    setNewText(null);
   };
 
   const onMoveItem = (id: string, dx: number, dy: number, resize: boolean) => {
@@ -593,6 +599,7 @@ export function EditTool() {
           }}
         />
       )}
+      {newText && <AddTextDialog onAdd={addTextAt} onCancel={() => setNewText(null)} />}
       {signatureOpen && (
         <Dialog title="Add a signature" onClose={() => setSignatureOpen(false)}>
           <p className="mb-3 text-sm text-muted">Draw your signature below, or add a picture of it with the Image button. You can move and resize it on the page afterwards.</p>
@@ -606,6 +613,40 @@ export function EditTool() {
         </Dialog>
       )}
     </div>
+  );
+}
+
+function AddTextDialog({ onAdd, onCancel }: { onAdd: (text: string) => void; onCancel: () => void }) {
+  const [text, setText] = useState("");
+  return (
+    <Dialog title="Add text" onClose={onCancel}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onAdd(text);
+        }}
+        className="space-y-3"
+      >
+        <textarea
+          autoFocus
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) onAdd(text);
+          }}
+          rows={3}
+          aria-label="Text to add"
+          className="w-full rounded-lg border border-line bg-bg px-3 py-2 text-ink"
+        />
+        <p className="text-xs text-muted">Font, size and colour come from the toolbar. You can change them and move the text afterwards.</p>
+        <div className="flex justify-end gap-2">
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={!text.trim()}>
+            Add text
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 
