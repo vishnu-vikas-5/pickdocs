@@ -3,8 +3,9 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-const FIRST_MS = 1500; // first visit
-const NEXT_MS = 750; // moving between pages
+const FIRST_MS = 1800; // first visit
+const NEXT_MS = 900; // moving between pages
+const HOLD_MS = 380; // a beat at 100 so the tick mark is seen
 const EXIT_MS = 750;
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -40,16 +41,19 @@ export function PageLoader() {
     root.classList.add("loading");
     let raf = 0;
     let exitTimer: ReturnType<typeof setTimeout> | undefined;
+    let holdTimer: ReturnType<typeof setTimeout> | undefined;
     const start = performance.now();
     const finish = () => {
       setCount(100);
-      setPhase("exit");
-      // Let the page's own entrance animations start as the curtain lifts.
-      root.classList.remove("loading");
-      exitTimer = setTimeout(() => {
-        setPhase("gone");
-        setDonePath(pathname);
-      }, EXIT_MS);
+      holdTimer = setTimeout(() => {
+        setPhase("exit");
+        // Let the page's own entrance animations start as the curtain lifts.
+        root.classList.remove("loading");
+        exitTimer = setTimeout(() => {
+          setPhase("gone");
+          setDonePath(pathname);
+        }, EXIT_MS);
+      }, skip.current ? 0 : HOLD_MS);
     };
     let firstFrame = true;
     const tick = (now: number) => {
@@ -65,12 +69,17 @@ export function PageLoader() {
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
+      if (holdTimer) clearTimeout(holdTimer);
       if (exitTimer) clearTimeout(exitTimer);
     };
   }, [pathname]);
 
   if (phase === "gone" && donePath === pathname) return null;
   const shown = phase === "gone" ? 0 : count;
+  // Each line of the drawn page fills in during its own slice of the count.
+  const lines = [0.92, 0.78, 0.86, 0.64, 0.9, 0.72, 0.5];
+  const fill = (i: number) => Math.max(0, Math.min(1, (shown / 100) * lines.length - i));
+
   return (
     <div
       className={`page-loader ${phase === "exit" && donePath !== pathname ? "page-loader-exit" : ""}`}
@@ -82,30 +91,50 @@ export function PageLoader() {
       onClick={() => (skip.current = true)}
     >
       <div className="page-loader-inner">
-        <div className="flex items-center gap-2.5">
-          <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-strong text-white dark:text-[#06211e]">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-              <path d="M14 3v6h6" />
-              <path d="m9 15 2 2 4-4" />
+        <div aria-hidden className="loader-stage">
+          {/* A photo and a PDF fanned out behind the page. */}
+          <div className="loader-card loader-card-photo">
+            <svg viewBox="0 0 60 44" className="h-full w-full">
+              <rect width="60" height="44" rx="4" fill="var(--warm-soft)" />
+              <circle cx="44" cy="13" r="5" fill="var(--warm)" opacity="0.8" />
+              <path d="M4 40 L22 18 L34 31 L41 24 L56 40 Z" fill="var(--warm)" opacity="0.55" />
             </svg>
-          </span>
-          <span className="font-display text-xl font-semibold">Pick Docs</span>
+          </div>
+          <div className="loader-card loader-card-pdf">
+            <span className="rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-white dark:text-[#06211e]">PDF</span>
+            <span className="mt-2 block h-1.5 w-4/5 rounded-full bg-line" />
+            <span className="mt-1.5 block h-1.5 w-3/5 rounded-full bg-line" />
+          </div>
+
+          {/* The page that fills in as the count rises. */}
+          <div className="loader-sheet">
+            <span className="loader-fold" />
+            <span className="font-display block text-[15px] leading-none text-ink">Pick Docs</span>
+            <span className="mt-1 block h-[3px] w-8 rounded-full bg-accent" />
+            <div className="mt-4 space-y-2.5">
+              {lines.map((w, i) => (
+                <span key={i} className="block h-[6px] overflow-hidden rounded-full bg-line/70" style={{ width: `${w * 100}%` }}>
+                  <span className="block h-full rounded-full bg-ink/70" style={{ width: `${fill(i) * 100}%` }} />
+                </span>
+              ))}
+            </div>
+            <span className="loader-scan" style={{ top: `${8 + (shown / 100) * 84}%` }} />
+            <span className={`loader-check ${shown >= 100 ? "loader-check-on" : ""}`}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+          </div>
         </div>
 
-        <div className="mt-auto">
-          <p className="page-loader-line text-sm text-muted">{shown < 100 ? "Getting your desk ready" : "Ready"}</p>
-          <div className="mt-3 flex items-end justify-between gap-6">
-            <p className="font-display leading-[0.8] font-medium tabular-nums" style={{ fontSize: "clamp(6rem, 22vw, 15rem)" }}>
-              {shown}
-              <span className="align-top text-[0.3em] text-accent">%</span>
-            </p>
-            <p className="mb-4 hidden max-w-[14rem] text-right text-sm text-muted sm:block">Your files never leave your device.</p>
-          </div>
-          <div className="mt-6 h-px w-full overflow-hidden bg-line">
-            <div className="h-full bg-ink" style={{ width: `${shown}%` }} />
-          </div>
+        <p className="font-display mt-10 text-center leading-none font-medium tabular-nums" style={{ fontSize: "clamp(3.5rem, 12vw, 6rem)" }}>
+          {shown}
+          <span className="align-top text-[0.4em] text-accent">%</span>
+        </p>
+        <div className="mx-auto mt-5 h-[2px] w-48 overflow-hidden rounded-full bg-line">
+          <div className="h-full rounded-full bg-gradient-to-r from-accent to-warm" style={{ width: `${shown}%` }} />
         </div>
+        <p className="page-loader-line mt-4 text-center text-sm text-muted">Edit, merge and shrink. Privately.</p>
       </div>
     </div>
   );

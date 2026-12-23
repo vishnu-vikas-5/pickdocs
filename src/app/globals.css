@@ -234,8 +234,115 @@ dialog::backdrop {
   display: flex;
   height: 100%;
   flex-direction: column;
-  padding: clamp(1.25rem, 4vw, 3rem);
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
   transition: opacity 0.4s ease, transform 0.75s cubic-bezier(0.76, 0, 0.24, 1);
+}
+.js .page-loader {
+  background:
+    radial-gradient(28rem 20rem at 50% 42%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 70%),
+    var(--bg);
+}
+
+/* The drawn page and the cards behind it. */
+.loader-stage {
+  position: relative;
+  width: 168px;
+  height: 216px;
+}
+.loader-sheet {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 22px 20px;
+  box-shadow: var(--shadow-lg);
+  animation: sheet-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.loader-fold {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 26px;
+  height: 26px;
+  background: linear-gradient(225deg, var(--bg) 50%, var(--surface-2) 50%);
+  border-bottom-left-radius: 6px;
+  box-shadow: -1px 1px 2px rgb(0 0 0 / 0.06);
+}
+.loader-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 36px;
+  margin-top: -18px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--accent) 22%, transparent) 50%, transparent);
+  border-bottom: 1.5px solid color-mix(in oklab, var(--accent) 70%, transparent);
+  transition: top 0.12s linear;
+}
+.loader-check {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--surface);
+  opacity: 0;
+  transform: scale(0.4) rotate(-30deg);
+  transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.loader-check-on {
+  opacity: 1;
+  transform: none;
+}
+.loader-card {
+  position: absolute;
+  width: 128px;
+  height: 96px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.loader-card-photo {
+  top: 54px;
+  left: -88px;
+  padding: 6px;
+  animation: card-photo-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both, bob 5s ease-in-out 1.2s infinite;
+}
+.loader-card-pdf {
+  top: 22px;
+  right: -92px;
+  animation: card-pdf-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both, bob 5s ease-in-out 1.6s infinite;
+}
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(24px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes card-photo-in {
+  from { opacity: 0; transform: translateX(60px) rotate(0deg); }
+  to { opacity: 1; transform: rotate(-9deg); }
+}
+@keyframes card-pdf-in {
+  from { opacity: 0; transform: translateX(-60px) rotate(0deg); }
+  to { opacity: 1; transform: rotate(8deg); }
+}
+@keyframes bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+@media (max-width: 420px) {
+  .loader-card-photo { left: -64px; }
+  .loader-card-pdf { right: -66px; }
 }
 .page-loader-exit {
   transform: translateY(-100%);
@@ -244,7 +351,7 @@ dialog::backdrop {
 }
 .page-loader-exit .page-loader-inner {
   opacity: 0;
-  transform: translateY(-4rem);
+  transform: translateY(-4rem) scale(1.04);
 }
 .page-loader-line {
   animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
