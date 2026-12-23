@@ -15,6 +15,13 @@ const copies = [
   ["pdfjs-dist/wasm", "pdfjs/wasm"],
   ["pdfjs-dist/iccs", "pdfjs/iccs"],
   ["@neslinesli93/qpdf-wasm/dist/qpdf.wasm", "qpdf/qpdf.wasm"],
+  // jSquash (Squoosh) codecs, Apache-2.0
+  ["@jsquash/jpeg/codec/enc/mozjpeg_enc.wasm", "jsquash/mozjpeg_enc.wasm"],
+  ["@jsquash/webp/codec/enc/webp_enc.wasm", "jsquash/webp_enc.wasm"],
+  ["@jsquash/webp/codec/enc/webp_enc_simd.wasm", "jsquash/webp_enc_simd.wasm"],
+  ["@jsquash/png/codec/pkg/squoosh_png_bg.wasm", "jsquash/squoosh_png_bg.wasm"],
+  ["@jsquash/oxipng/codec/pkg/squoosh_oxipng_bg.wasm", "jsquash/squoosh_oxipng_bg.wasm"],
+  ["@jsquash/resize/lib/resize/pkg/squoosh_resize_bg.wasm", "jsquash/squoosh_resize_bg.wasm"],
 ];
 
 // Open-source fonts (SIL OFL 1.1) offered as close matches and for new text.

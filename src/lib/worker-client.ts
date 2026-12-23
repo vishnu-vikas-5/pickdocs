@@ -9,11 +9,14 @@ export class WorkerClient {
   private nextId = 1;
   private pending = new Map<number, Pending>();
 
-  constructor(private url: string) {}
+  constructor(
+    private url: string,
+    private type: WorkerType = "classic",
+  ) {}
 
   private get(): Worker {
     if (this.worker) return this.worker;
-    const w = new Worker(this.url);
+    const w = new Worker(this.url, { type: this.type });
     w.addEventListener("message", (event: MessageEvent<RpcResponse>) => {
       const msg = event.data;
       const p = this.pending.get(msg.id);
@@ -59,4 +62,10 @@ let pdfWorker: WorkerClient | null = null;
 export function getPdfWorker() {
   if (!pdfWorker) pdfWorker = new WorkerClient("/workers/pdf.worker.js");
   return pdfWorker;
+}
+
+let imageWorker: WorkerClient | null = null;
+export function getImageWorker() {
+  if (!imageWorker) imageWorker = new WorkerClient("/workers/image.module.worker.js", "module");
+  return imageWorker;
 }

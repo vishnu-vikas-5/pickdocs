@@ -11,9 +11,10 @@ const srcDir = join(root, "src", "workers");
 const outDir = join(root, "public", "workers");
 const watch = process.argv.includes("--watch");
 
-const entryPoints = readdirSync(srcDir)
-  .filter((f) => f.endsWith(".worker.ts"))
-  .map((f) => join(srcDir, f));
+// *.worker.ts → classic (IIFE) workers; *.module.worker.ts → module (ESM) workers.
+const files = readdirSync(srcDir).filter((f) => f.endsWith(".worker.ts"));
+const entryPoints = files.filter((f) => !f.endsWith(".module.worker.ts")).map((f) => join(srcDir, f));
+const moduleEntryPoints = files.filter((f) => f.endsWith(".module.worker.ts")).map((f) => join(srcDir, f));
 
 rmSync(outDir, { recursive: true, force: true });
 
@@ -33,10 +34,13 @@ const options = {
   alias: { "@": join(root, "src") },
 };
 
+const moduleOptions = { ...options, entryPoints: moduleEntryPoints, format: "esm", target: ["es2022"] };
+
 if (watch) {
   const { context } = await import("esbuild");
-  const ctx = await context(options);
-  await ctx.watch();
+  await (await context(options)).watch();
+  if (moduleEntryPoints.length) await (await context(moduleOptions)).watch();
 } else {
   await build(options);
+  if (moduleEntryPoints.length) await build(moduleOptions);
 }
