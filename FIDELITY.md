@@ -31,7 +31,7 @@ There is never a silent substitution.
 
 It also checks that characters missing from a subset font produce a warning and leave the file unchanged, that a user-approved replacement font is used only for the new characters, that added text/shapes/highlights/images change pixels only inside their own boxes, and that filling a form field rewrites only that field.
 
-### Latest results (22 Dec 2026)
+### Latest results (23 Dec 2026, 39 of 39 tests passing)
 
 | Sample | Existing objects rewritten | Pixels changed outside the edit | Other pages | qpdf |
 | --- | --- | --- | --- | --- |
@@ -48,7 +48,14 @@ It also checks that characters missing from a subset font produce a warning and 
 | Added text, rectangle, highlight and image | page content array only | 0 outside the new items | identical | – |
 | Form fill (one text field) | the field/widget only | – | – | – |
 
-Merge tests (`tests/merge.test.ts`) check reordering, rotation, deletion, form fields, internal links, byte-identical page content and password-protected input.
+## Other tools
+
+The same rule, never change what you didn't ask to change, applies elsewhere:
+
+- **Merge PDFs** (`tests/merge.test.ts`): reordering, rotation, deletion, form fields, internal links, byte-identical page content and password-protected input.
+- **Compress PDF** (`tests/compress.test.ts`): every text run keeps the same text, font, size and colour after compression (checked by reading the content streams before and after, at every preset and with a target size), text is never turned into images, only 8-bit RGB/grey photos are recompressed, and a result is never larger than the input.
+- **PDF document properties** (`tests/pdfinfo.test.ts`): changes are written as an incremental update with the original bytes kept as a prefix. "Remove all properties" rewrites the file with qpdf so no earlier revision keeps the old values; the test checks the old title is gone from the bytes.
+- **Images** (`tests/image.test.ts`, `tests/codecs.test.ts`): EXIF edits and GPS/XMP removal leave the compressed image data untouched; privacy clean keeps the rotation (and, by design, the colour profile); mozjpeg, WebP, oxipng and the Lanczos resizer are run in Node, including the target-size search.
 
 ## Known limitations
 
@@ -61,5 +68,5 @@ Merge tests (`tests/merge.test.ts`) check reordering, rotation, deletion, form f
 - **Highlights** are drawn on top of the page with transparency (no blend mode), so they tint the text slightly.
 - **Signatures** are images of your signature, not cryptographic digital signatures.
 - **Existing images** cannot be moved yet; images you add can be moved and resized.
-- **Scanned pages** are detected and labelled; OCR to make them searchable is planned as a separate, optional step.
+- **Scanned pages** are detected and labelled. OCR (Tesseract.js) to make them searchable is not built yet; it is planned as a separate, clearly marked optional step.
 - The test samples are generated in this repository. Real-world PDFs from other producers vary; when the editor cannot edit something reliably it says so instead of guessing.
