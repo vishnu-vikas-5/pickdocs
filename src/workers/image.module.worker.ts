@@ -1,28 +1,26 @@
 // Image processing worker (module worker). Decoding uses the browser's own
 // decoders; encoding uses the open-source Squoosh codecs (mozjpeg, libwebp,
 // oxipng) compiled to WebAssembly. Nothing leaves the device.
-import encodeJpeg, { init as initJpeg } from "@jsquash/jpeg/encode";
-import encodeWebp, { init as initWebp } from "@jsquash/webp/encode";
-import encodePng, { init as initPng } from "@jsquash/png/encode";
-import optimisePng, { init as initOxipng } from "@jsquash/oxipng/optimise";
-import resizeImage, { initResize } from "@jsquash/resize";
+import { init as initJpeg } from "@jsquash/jpeg/encode";
+import { init as initWebp } from "@jsquash/webp/encode";
+import { init as initPng } from "@jsquash/png/encode";
+import { init as initOxipng } from "@jsquash/oxipng/optimise";
+import { initResize } from "@jsquash/resize";
 import { expose, WorkerError } from "./expose";
 import { applyAdjustments, cleanDocument, detectPage, warpQuad, type Adjustments, type Img, type Point } from "@/core/image/pixels";
+import { compressPixels, encode, resize, setCodecInit, type Format } from "@/core/image/codecs";
 
 const V = "/vendor/jsquash/";
 const locateFile = (p: string) => V + p;
-let ready: Promise<void> | null = null;
-function codecs() {
-  if (!ready)
-    ready = Promise.all([
-      initJpeg({ locateFile } as never),
-      initWebp({ locateFile } as never),
-      initPng(V + "squoosh_png_bg.wasm" as never),
-      initOxipng(V + "squoosh_oxipng_bg.wasm" as never),
-      initResize(V + "squoosh_resize_bg.wasm" as never),
-    ]).then(() => undefined);
-  return ready;
-}
+setCodecInit(async () => {
+  await Promise.all([
+    initJpeg({ locateFile } as never),
+    initWebp({ locateFile } as never),
+    initPng((V + "squoosh_png_bg.wasm") as never),
+    initOxipng((V + "squoosh_oxipng_bg.wasm") as never),
+    initResize((V + "squoosh_resize_bg.wasm") as never),
+  ]);
+});
 
 const MAX_PIXELS = 60_000_000;
 
@@ -35,45 +33,6 @@ async function decode(data: ArrayBuffer, type: string): Promise<Img> {
   bmp.close();
   const id = g.getImageData(0, 0, c.width, c.height);
   return { data: id.data, width: id.width, height: id.height };
-}
-
-function toImageData(img: Img) {
-  return new ImageData(new Uint8ClampedArray(img.data), img.width, img.height);
-}
-
-async function resize(img: Img, width: number, height: number): Promise<Img> {
-  if (width === img.width && height === img.height) return img;
-  await codecs();
-  const out = await resizeImage(toImageData(img), { width, height, method: "lanczos3", fitMethod: "stretch", premultiply: true, linearRGB: true });
-  return { data: out.data, width: out.width, height: out.height };
-}
-
-export type Format = "jpeg" | "png" | "webp";
-
-/** JPEG has no transparency: put see-through pixels on white instead of black. */
-function flattenOnWhite(img: Img): Img {
-  const d = img.data;
-  let any = false;
-  for (let i = 3; i < d.length; i += 4) if (d[i] < 255) { any = true; break; }
-  if (!any) return img;
-  const out = new Uint8ClampedArray(d.length);
-  for (let i = 0; i < d.length; i += 4) {
-    const a = d[i + 3] / 255;
-    out[i] = d[i] * a + 255 * (1 - a);
-    out[i + 1] = d[i + 1] * a + 255 * (1 - a);
-    out[i + 2] = d[i + 2] * a + 255 * (1 - a);
-    out[i + 3] = 255;
-  }
-  return { data: out, width: img.width, height: img.height };
-}
-
-async function encode(img: Img, format: Format, quality: number, lossless = false): Promise<Uint8Array> {
-  await codecs();
-  const id = toImageData(format === "jpeg" ? flattenOnWhite(img) : img);
-  if (format === "jpeg") return new Uint8Array(await encodeJpeg(id, { quality: Math.round(quality) }));
-  if (format === "webp") return new Uint8Array(await encodeWebp(id, lossless ? { lossless: 1, quality: 100 } : { quality: Math.round(quality) }));
-  const png = await encodePng(id);
-  return new Uint8Array(await optimisePng(png, { level: 2, interlace: false }));
 }
 
 // Images opened in the Enhance tool, kept here so the page does not resend them.
@@ -131,48 +90,17 @@ expose({
       out = await resize(out, out.width * 2, out.height * 2);
     }
     progress(0.75, "Encoding");
-    const bytes = await encode(out, args.format, args.quality);
+    const bytes = (await encode(out, args.format, args.quality)).slice();
     progress(1, "Done");
     return { value: { bytes: bytes.buffer, width: out.width, height: out.height }, transfer: [bytes.buffer] };
   },
 
   async compressImage(args: { data: ArrayBuffer; type: string; format: Format; quality: number; width?: number; height?: number; maxEdge?: number; targetBytes?: number; lossless?: boolean }, progress) {
     progress(0.05, "Reading the image");
-    let img = await decode(args.data, args.type);
-    const original = { width: img.width, height: img.height };
-    if (args.maxEdge && Math.max(img.width, img.height) > args.maxEdge) {
-      const s = args.maxEdge / Math.max(img.width, img.height);
-      args.width = Math.max(1, Math.round(img.width * s));
-      args.height = Math.max(1, Math.round(img.height * s));
-    }
-    if (args.width && args.height && (args.width !== img.width || args.height !== img.height)) {
-      progress(0.2, "Resizing");
-      img = await resize(img, args.width, args.height);
-    }
-    progress(0.4, "Compressing");
-    let bytes: Uint8Array;
-    let quality = args.quality;
-    if (args.targetBytes && args.format !== "png") {
-      // Binary search on quality for the best result under the target.
-      let lo = 5, hi = 95;
-      let best: Uint8Array | null = null;
-      let bestQ = lo;
-      for (let i = 0; i < 7; i++) {
-        const q = Math.round((lo + hi) / 2);
-        const b = await encode(img, args.format, q);
-        progress(0.4 + (i / 7) * 0.55, "Finding the best quality for your target");
-        if (b.length <= args.targetBytes) {
-          best = b;
-          bestQ = q;
-          lo = q + 1;
-        } else hi = q - 1;
-        if (lo > hi) break;
-      }
-      bytes = best ?? (await encode(img, args.format, 5));
-      quality = best ? bestQ : 5;
-    } else bytes = await encode(img, args.format, quality, args.lossless);
-    progress(1, "Done");
-    return { value: { bytes: bytes.buffer, width: img.width, height: img.height, quality, original }, transfer: [bytes.buffer] };
+    const img = await decode(args.data, args.type);
+    const res = await compressPixels(img, args, progress);
+    const buf = res.bytes.slice().buffer;
+    return { value: { bytes: buf, width: res.width, height: res.height, quality: res.quality, original: res.original }, transfer: [buf] };
   },
 
   async release(args: { id: string }) {
