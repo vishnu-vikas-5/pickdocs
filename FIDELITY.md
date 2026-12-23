@@ -31,7 +31,7 @@ There is never a silent substitution.
 
 It also checks that characters missing from a subset font produce a warning and leave the file unchanged, that a user-approved replacement font is used only for the new characters, that added text/shapes/highlights/images change pixels only inside their own boxes, and that filling a form field rewrites only that field.
 
-### Latest results (23 Dec 2026, 50 of 50 tests passing)
+### Latest results (23 Dec 2026, all 61 tests passing)
 
 | Sample | Existing objects rewritten | Pixels changed outside the edit | Other pages | qpdf |
 | --- | --- | --- | --- | --- |
@@ -57,10 +57,20 @@ The same rule, never change what you didn't ask to change, applies elsewhere:
 - **PDF document properties** (`tests/pdfinfo.test.ts`): changes are written as an incremental update with the original bytes kept as a prefix. "Remove all properties" rewrites the file with qpdf so no earlier revision keeps the old values; the test checks the old title is gone from the bytes.
 - **Split PDF** (`tests/pdftools.test.ts`): ranges are parsed strictly, and each part is written with qpdf, so pages are copied as they are.
 - **Page numbers & watermark** (`tests/pdftools.test.ts`): written as an incremental update; the test checks the original bytes are an exact prefix of the result, that every page is numbered where it is seen (on pages turned 0, 90, 180 and 270 degrees), and that a watermark is drawn. Text the built-in Helvetica can't show (for example Tamil or ₹) is refused with a message instead of being dropped.
+- **Watermark PDF** (`tests/watermark.test.ts`, `tests/fonts.test.ts`): the original bytes stay an exact prefix; centred, tiled (on turned pages too), chosen pages only, logo in a corner, and behind the content; ₹, Tamil and Hindi are drawn with bundled fonts and characters no bundled font has are refused instead of dropped; every bundled font and style is rendered and checked for ink.
+- **PDF to Word** (`tests/pdfToWord.test.ts`): wrapped lines come back as one paragraph, the heading keeps its size and bold, the picture keeps its exact place, a landscape page keeps its size, and the file opens in LibreOffice with the text intact.
+- **Word to PDF** has no automated test, because it needs a real browser to lay the document out. It was checked by hand in Chrome with a sample that has headings, bold, italic, underline, colour, bullets and numbers, a shaded table, a picture, ₹, Tamil, Hindi, a header and footer and three pages.
 - **Hide text in a photo** (`tests/stego.test.ts`): round trip with and without a password, wrong password refused, capacity limit enforced, damage detected by a checksum or the AES-GCM tag. Each colour value changes by at most 1, transparent pixels are left alone.
 - **Images** (`tests/image.test.ts`, `tests/codecs.test.ts`): EXIF edits and GPS/XMP removal leave the compressed image data untouched; privacy clean keeps the rotation (and, by design, the colour profile); mozjpeg, WebP, oxipng and the Lanczos resizer are run in Node, including the target-size search.
 
 ## Known limitations
+
+### Conversions
+
+- **PDF to Word** rebuilds text, fonts, sizes, colours and pictures. Tables come through as text separated by tabs, lines and shapes drawn in the PDF are left out, two-column pages can mix their columns, and scanned pages come through as pictures (no OCR yet). "Exact look" keeps everything, as pictures.
+- **Word to PDF** uses open fonts with the same widths as Calibri, Cambria, Arial, Times New Roman and Courier New; other fonts are replaced by the closest of these. Page breaks follow the ones Word saved in the file, and long sections without saved breaks are split between lines. Charts, SmartArt, text boxes and equations may be missing or simplified, and page-number fields show what Word last saved. Only .docx is read, not the older .doc.
+
+### Edit PDF
 
 - **Text inside form XObjects** (reusable graphics) is shown but not edited in place, because the same XObject can appear on several pages.
 - **Type 3 fonts, vertical writing and predefined CJK CMaps** other than Identity-H/V are not edited in place; the editor says why when you click such text.

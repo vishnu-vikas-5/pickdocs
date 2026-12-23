@@ -32,7 +32,7 @@ export const defaultWm: WmState = {
   angle: 45,
   position: "center",
   tile: false,
-  gap: 60,
+  gap: 30,
   layer: "over",
 };
 
