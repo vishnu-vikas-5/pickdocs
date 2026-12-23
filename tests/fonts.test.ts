@@ -21,7 +21,8 @@ describe("bundled fonts", () => {
           x += r.font.widthOfTextAtSize(r.text, 18);
         }
         await lib.finish();
-        const [img] = await renderPages(await doc.save(), 1);
+        const bytes = await doc.save({ useObjectStreams: false });
+        const [img] = await renderPages(bytes, 1);
         let ink = 0;
         for (let i = 0; i < img.data.length; i += 4) if (img.data[i] < 128) ink++;
         expect(ink, `${key} ${st}`).toBeGreaterThan(400);

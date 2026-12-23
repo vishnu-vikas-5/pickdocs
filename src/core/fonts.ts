@@ -34,10 +34,13 @@ interface FontkitFont {
 }
 interface Embedded {
   bytes: Uint8Array;
+  file: string;
   pdf: PDFFont;
   check: FontkitFont;
   used: Set<number>;
 }
+
+const SHAPED = /^noto-sans-(tamil|devanagari)/;
 
 export class MissingCharacters extends Error {
   constructor(public chars: string[]) {
@@ -71,10 +74,13 @@ export class FontLibrary {
         const bytes = new Uint8Array(raw.length + 16);
         bytes.set(raw);
         return {
-        bytes,
-        pdf: await this.doc.embedFont(bytes, { subset: false }),
-        check: fontkit.create(bytes) as unknown as FontkitFont,
-        used: new Set<number>([0]),
+          bytes,
+          file,
+          // pdf-lib's whole-font path breaks shaped scripts (Hindi half forms),
+          // while its subsetter breaks some Latin fonts; use each where it works.
+          pdf: await this.doc.embedFont(bytes, { subset: SHAPED.test(file) }),
+          check: fontkit.create(bytes) as unknown as FontkitFont,
+          used: new Set<number>([0]),
         };
       });
       this.embedded.set(file, p);
@@ -87,7 +93,7 @@ export class FontLibrary {
     for (const p of this.embedded.values()) {
       const e = await p;
       const embedder = (e.pdf as unknown as { embedder?: { fontData?: Uint8Array } }).embedder;
-      if (embedder && embedder.fontData) embedder.fontData = emptyUnusedGlyphs(e.bytes, e.used);
+      if (!SHAPED.test(e.file) && embedder && embedder.fontData) embedder.fontData = emptyUnusedGlyphs(e.bytes, e.used);
     }
   }
 }

@@ -215,7 +215,7 @@ async function imageFor(ctx: Ctx, img: HTMLImageElement): Promise<PDFImage | nul
 
 interface Pieces {
   boxes: { el: HTMLElement; r: DOMRect; cs: CSSStyleDeclaration }[];
-  texts: Text[];
+  texts: { parent: HTMLElement; words: { text: string; r: DOMRect }[] }[];
   imgs: { el: HTMLImageElement; r: DOMRect }[];
 }
 
@@ -232,7 +232,8 @@ function collect(root: Element, skip: (el: Element) => boolean): Pieces {
     if (el instanceof HTMLElement) out.boxes.push({ el, r: el.getBoundingClientRect(), cs });
     for (const n of el.childNodes) {
       if (n.nodeType === Node.TEXT_NODE) {
-        if ((n.textContent ?? "").trim()) out.texts.push(n as Text);
+        // Measure now, in the same moment as the boxes, so everything lines up.
+        if ((n.textContent ?? "").trim() && n.parentElement) out.texts.push({ parent: n.parentElement, words: words(n as Text) });
       } else if (n.nodeType === Node.ELEMENT_NODE) walk(n as Element);
     }
   };
@@ -322,15 +323,13 @@ async function drawPieces(ctx: Ctx, page: PDFPage, p: Pieces, origin: { x: numbe
   }
 
   for (const t of p.texts) {
-    const parent = t.parentElement;
-    if (!parent) continue;
-    const cs = getComputedStyle(parent);
+    const cs = getComputedStyle(t.parent);
     const col = parseColor(cs.color) ?? [0, 0, 0, 1];
     const sizePx = parseFloat(cs.fontSize);
     const set = fontSetFor(ctx, cs);
     const { descent } = await set.metrics();
     const decoration = cs.textDecorationLine;
-    for (const w of words(t)) {
+    for (const w of t.words) {
       const mid = (w.r.top + w.r.bottom) / 2;
       if (mid < origin.y + win.top || mid >= origin.y + win.bottom) continue;
       const baseline = w.r.bottom - descent * sizePx;
@@ -365,7 +364,7 @@ async function drawPieces(ctx: Ctx, page: PDFPage, p: Pieces, origin: { x: numbe
 /** Vertical spans that a page break must not cut through (lines of text, pictures). */
 function atoms(p: Pieces): [number, number][] {
   const out: [number, number][] = [];
-  for (const t of p.texts) for (const w of words(t)) out.push([w.r.top, w.r.bottom]);
+  for (const t of p.texts) for (const w of t.words) out.push([w.r.top, w.r.bottom]);
   for (const { r } of p.imgs) out.push([r.top, r.bottom]);
   return out.sort((a, b) => a[0] - b[0]);
 }
@@ -386,7 +385,21 @@ export interface WordToPdfResult {
   missing: string[];
 }
 
-export async function wordToPdf(file: Blob, host: HTMLElement, progress?: (v: number, label: string) => void): Promise<WordToPdfResult> {
+export async function wordToPdf(file: Blob, progress?: (v: number, label: string) => void, opts: { showLayout?: boolean } = {}): Promise<WordToPdfResult> {
+  // Laid out in a box of its own on <body>, away from any animated parent, so
+  // nothing moves while it is measured.
+  const host = document.createElement("div");
+  host.setAttribute("aria-hidden", "true");
+  host.style.cssText = opts.showLayout ? "position:relative;background:#ddd;padding:16px" : "position:fixed;left:-30000px;top:0;pointer-events:none";
+  document.body.appendChild(host);
+  try {
+    return await convert(file, host, progress);
+  } finally {
+    if (!opts.showLayout) host.remove();
+  }
+}
+
+async function convert(file: Blob, host: HTMLElement, progress?: (v: number, label: string) => void): Promise<WordToPdfResult> {
   progress?.(0.05, "Loading fonts");
   await loadFaces();
   const { renderAsync } = await import("docx-preview");
@@ -478,6 +491,5 @@ export async function wordToPdf(file: Blob, host: HTMLElement, progress?: (v: nu
   progress?.(0.92, "Writing the PDF");
   await ctx.lib.finish();
   const bytes = await doc.save({ useObjectStreams: true });
-  if (!new URLSearchParams(location.search).has("layout")) host.innerHTML = "";
   return { bytes, pages: doc.getPageCount(), missing: [...ctx.missing] };
 }

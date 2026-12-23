@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { DropZone } from "@/components/DropZone";
 import { Alert, Button, formatBytes, ProgressBar } from "@/components/ui";
@@ -8,7 +8,6 @@ import { downloadBytes, openPdf, renderThumbnail } from "@/lib/pdfjs";
 import { wordToPdf } from "./wordToPdf";
 
 export function WordToPdfTool() {
-  const host = useRef<HTMLDivElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState<{ value: number; label?: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -30,7 +29,7 @@ export function WordToPdfTool() {
     setBusy({ value: 0.02, label: "Starting" });
     let pdf: PDFDocumentProxy | null = null;
     try {
-      const res = await wordToPdf(f, host.current!, (value, label) => setBusy({ value, label }));
+      const res = await wordToPdf(f, (value, label) => setBusy({ value, label }), { showLayout: debug });
       pdf = await openPdf(res.bytes);
       const previews: string[] = [];
       for (let i = 0; i < Math.min(res.pages, 6); i++) previews.push(await renderThumbnail(pdf, i, 560));
@@ -39,7 +38,6 @@ export function WordToPdfTool() {
       setErr((e as Error).message || "This Word file couldn't be converted.");
     } finally {
       pdf?.loadingTask.destroy();
-      if (host.current && !debug) host.current.innerHTML = "";
       setBusy(null);
     }
   };
@@ -47,8 +45,6 @@ export function WordToPdfTool() {
   const name = file ? file.name.replace(/\.docx?$/i, "") : "document";
   return (
     <div className="space-y-5">
-      {/* The document is laid out here, out of sight, so it can be measured. */}
-      <div ref={host} aria-hidden className={debug ? "order-last mt-8 overflow-auto bg-surface-2 p-4" : "pointer-events-none fixed left-[-30000px] top-0 opacity-0"} />
       {!file || (!busy && !result) ? (
         <>
           {err && <Alert tone="error">{err}</Alert>}
