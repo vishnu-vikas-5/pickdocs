@@ -34,6 +34,15 @@ for (const [key, family] of Object.entries(fontFamilies)) {
   copies.push([`@expo-google-fonts/${key}/LICENSE_FONT`, `fonts/${key}-LICENSE.txt`]);
 }
 
+// Fonts for Indian scripts, used by watermarks and Word to PDF.
+const scriptFamilies = { "noto-sans-tamil": "NotoSansTamil", "noto-sans-devanagari": "NotoSansDevanagari" };
+for (const [key, family] of Object.entries(scriptFamilies)) {
+  for (const [style, dir] of [["regular", "400Regular"], ["bold", "700Bold"]]) {
+    copies.push([`@expo-google-fonts/${key}/${dir}/${family}_${dir}.ttf`, `fonts/${key}-${style}.ttf`]);
+  }
+  copies.push([`@expo-google-fonts/${key}/LICENSE_FONT`, `fonts/${key}-LICENSE.txt`]);
+}
+
 rmSync(out, { recursive: true, force: true });
 for (const [from, to] of copies) {
   const src = join(nm, from);

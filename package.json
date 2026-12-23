@@ -23,6 +23,8 @@
     "@expo-google-fonts/carlito": "^0.4.1",
     "@expo-google-fonts/cousine": "^0.4.3",
     "@expo-google-fonts/gelasio": "^0.4.1",
+    "@expo-google-fonts/noto-sans-devanagari": "^0.4.2",
+    "@expo-google-fonts/noto-sans-tamil": "^0.4.3",
     "@expo-google-fonts/tinos": "^0.4.2",
     "@jsquash/jpeg": "^1.6.0",
     "@jsquash/oxipng": "^2.3.0",
@@ -31,6 +33,7 @@
     "@jsquash/webp": "^1.5.0",
     "@neslinesli93/qpdf-wasm": "^0.3.1",
     "@pdf-lib/fontkit": "^1.1.1",
+    "docx-preview": "^0.4.1",
     "exifr": "^7.1.3",
     "fflate": "^0.8.4",
     "next": "16.5.3",
@@ -38,7 +41,8 @@
     "pdfjs-dist": "^6.5.438",
     "piexifjs": "^1.0.6",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "regenerator-runtime": "^0.14.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
