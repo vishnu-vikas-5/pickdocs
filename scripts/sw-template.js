@@ -2,6 +2,7 @@
 // It only stores the app's own code and assets. Your files are never sent
 // anywhere and never pass through here (they are read straight from disk).
 const VERSION = "__VERSION__";
+const PAGES = __PAGES__;
 const PRECACHE = __PRECACHE__;
 const CACHE = `pickdocs-${VERSION}`;
 const RUNTIME = `pickdocs-runtime-${VERSION}`;
@@ -10,8 +11,19 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
+      // Store each page, then the scripts and styles it uses.
+      const assets = new Set();
+      await Promise.allSettled(
+        PAGES.map(async (page) => {
+          const res = await fetch(new Request(page, { cache: "reload" }));
+          if (!res.ok) return;
+          await cache.put(page, res.clone());
+          const html = await res.text();
+          for (const m of html.matchAll(/\/_next\/static\/[^"'\s)\\]+/g)) assets.add(m[0]);
+        }),
+      );
       // One failed file shouldn't stop the rest from being stored.
-      await Promise.allSettled(PRECACHE.map((url) => cache.add(new Request(url, { cache: "reload" }))));
+      await Promise.allSettled([...PRECACHE, ...assets].map((url) => cache.add(new Request(url, { cache: "reload" }))));
       await self.skipWaiting();
     })(),
   );
@@ -66,7 +78,7 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     // Pages: fresh when online, stored copy when offline.
     const page = url.pathname === "/" ? "/" : url.pathname.replace(/\/$/, "");
-    event.respondWith(networkFirst(request, PRECACHE.includes(page) ? page : "/"));
+    event.respondWith(networkFirst(request, PAGES.includes(page) ? page : "/"));
     return;
   }
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/vendor/") || url.pathname.startsWith("/workers/") || url.pathname.startsWith("/icons/")) {

@@ -44,3 +44,4 @@ next-env.d.ts
 /public/vendor/
 /public/workers/
 /test-output/
+/public/sw.js
