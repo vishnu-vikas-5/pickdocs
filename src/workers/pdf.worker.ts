@@ -7,6 +7,8 @@ import { applyEdits, type Edit } from "@/core/edit/engine";
 import { decryptIfNeeded, openForEdit, PasswordNeeded, type OpenedDocument } from "@/core/edit/document";
 import { compressPdf, compressToTarget, PRESETS, type CompressOptions } from "@/core/compress";
 import { offscreenCodec } from "./codec-offscreen";
+import { watermarkPdf, WatermarkError, type WatermarkOptions } from "@/core/watermark";
+import { browserFontLoader } from "@/core/fonts";
 import { imagesToPdf, stampPdf, StampError, type ImageInput, type PageSize, type StampOptions } from "@/core/pdftools";
 import { clearPdfInfo, readPdfInfo, writePdfInfo, type PdfInfoEdits } from "@/core/pdfinfo";
 
@@ -105,6 +107,28 @@ expose({
     }
     progress(1, "Done");
     return { value: outs, transfer: outs };
+  },
+
+  async watermark(args: { data: ArrayBuffer; password?: string; options: WatermarkOptions }, progress) {
+    progress(0.05, "Loading the PDF engine");
+    const q = await loadQpdf();
+    let prepared;
+    try {
+      prepared = decryptIfNeeded(q, new Uint8Array(args.data), args.password);
+    } catch (err) {
+      if (err instanceof PasswordNeeded) throw new WorkerError(err.message, err.incorrect ? "password-wrong" : "password");
+      throw err;
+    }
+    progress(0.35, "Adding the watermark");
+    try {
+      const out = await watermarkPdf(prepared.bytes, args.options, browserFontLoader);
+      const buf = out.slice().buffer;
+      progress(1, "Done");
+      return { value: { bytes: buf, decrypted: prepared.decrypted }, transfer: [buf] };
+    } catch (err) {
+      if (err instanceof WatermarkError) throw new WorkerError(err.message, "watermark");
+      throw err;
+    }
   },
 
   async stamp(args: { data: ArrayBuffer; password?: string; options: StampOptions }, progress) {
