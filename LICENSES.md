@@ -5,6 +5,11 @@ Pick Docs is built only from open-source parts with permissive licences.
 deliberately left out; qpdf, pdf.js and pdf-lib cover the same ground.
 
 Everything below runs in your browser unless it is marked *build only*.
+Hide text in a photo uses no library: its encryption is the browser's own
+Web Crypto (AES-GCM and PBKDF2), and its PNG is written by the jSquash
+PNG codec listed below. Split PDF, PDF to images, Images to PDF and Page
+numbers & watermark reuse qpdf, pdf.js, pdf-lib, exifr and fflate. No new
+dependency was added for them.
 Licence texts ship with each package in `node_modules`, and the font licences
 are served next to the fonts in `/vendor/fonts/*-LICENSE.txt`.
 
@@ -34,7 +39,7 @@ are served next to the fonts in `/vendor/fonts/*-LICENSE.txt`.
 | [wasm-feature-detect](https://github.com/GoogleChromeLabs/wasm-feature-detect) | Picking the fastest WebP build | Apache-2.0 |
 | [exifr](https://github.com/MikeKovarik/exifr) | Reading EXIF, IPTC, XMP and ICC | MIT |
 | [piexifjs](https://github.com/hMatoba/piexifjs) | Writing JPEG EXIF | MIT |
-| [fflate](https://github.com/101arrowz/fflate) | ZIP downloads | MIT |
+| [fflate](https://github.com/101arrowz/fflate) | ZIP downloads (Compress image, Split PDF, PDF to images) | MIT |
 | [dnd-kit](https://github.com/clauderic/dnd-kit) | Drag to reorder files and pages | MIT |
 | [React](https://github.com/facebook/react) 19, react-dom, scheduler | Interface | MIT |
 | [Next.js](https://github.com/vercel/next.js) 16 runtime, @swc/helpers, styled-jsx | App framework | MIT, Apache-2.0, MIT |

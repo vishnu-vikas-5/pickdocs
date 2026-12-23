@@ -31,7 +31,7 @@ There is never a silent substitution.
 
 It also checks that characters missing from a subset font produce a warning and leave the file unchanged, that a user-approved replacement font is used only for the new characters, that added text/shapes/highlights/images change pixels only inside their own boxes, and that filling a form field rewrites only that field.
 
-### Latest results (23 Dec 2026, 39 of 39 tests passing)
+### Latest results (23 Dec 2026, 50 of 50 tests passing)
 
 | Sample | Existing objects rewritten | Pixels changed outside the edit | Other pages | qpdf |
 | --- | --- | --- | --- | --- |
@@ -55,6 +55,9 @@ The same rule, never change what you didn't ask to change, applies elsewhere:
 - **Merge PDFs** (`tests/merge.test.ts`): reordering, rotation, deletion, form fields, internal links, byte-identical page content and password-protected input.
 - **Compress PDF** (`tests/compress.test.ts`): every text run keeps the same text, font, size and colour after compression (checked by reading the content streams before and after, at every preset and with a target size), text is never turned into images, only 8-bit RGB/grey photos are recompressed, and a result is never larger than the input.
 - **PDF document properties** (`tests/pdfinfo.test.ts`): changes are written as an incremental update with the original bytes kept as a prefix. "Remove all properties" rewrites the file with qpdf so no earlier revision keeps the old values; the test checks the old title is gone from the bytes.
+- **Split PDF** (`tests/pdftools.test.ts`): ranges are parsed strictly, and each part is written with qpdf, so pages are copied as they are.
+- **Page numbers & watermark** (`tests/pdftools.test.ts`): written as an incremental update; the test checks the original bytes are an exact prefix of the result, that every page is numbered where it is seen (on pages turned 0, 90, 180 and 270 degrees), and that a watermark is drawn. Text the built-in Helvetica can't show (for example Tamil or ₹) is refused with a message instead of being dropped.
+- **Hide text in a photo** (`tests/stego.test.ts`): round trip with and without a password, wrong password refused, capacity limit enforced, damage detected by a checksum or the AES-GCM tag. Each colour value changes by at most 1, transparent pixels are left alone.
 - **Images** (`tests/image.test.ts`, `tests/codecs.test.ts`): EXIF edits and GPS/XMP removal leave the compressed image data untouched; privacy clean keeps the rotation (and, by design, the colour profile); mozjpeg, WebP, oxipng and the Lanczos resizer are run in Node, including the target-size search.
 
 ## Known limitations
