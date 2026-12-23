@@ -114,7 +114,7 @@ function checkEncodable(font: PDFFont, text: string, what: string) {
 }
 
 /** The page's visible box and a mapper from "as you see it" coordinates to PDF space, honouring /Rotate. */
-function viewOf(page: PDFPage) {
+export function viewOf(page: PDFPage) {
   const box = page.getCropBox();
   const rot = ((page.getRotation().angle % 360) + 360) % 360;
   const vw = rot === 90 || rot === 270 ? box.height : box.width;
@@ -143,7 +143,7 @@ function viewOf(page: PDFPage) {
 export async function stampPdf(bytes: Uint8Array, opts: StampOptions): Promise<Uint8Array> {
   if (!opts.pageNumbers && !opts.watermark?.text) throw new StampError("Choose page numbers, a watermark, or both.");
   const doc = await PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: false });
-  const before = snapshot(doc.context);
+  const before = snapshot(doc.context, bytes);
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = opts.watermark ? await doc.embedFont(StandardFonts.HelveticaBold) : undefined;
   if (opts.watermark?.text) checkEncodable(bold!, opts.watermark.text, "watermark");

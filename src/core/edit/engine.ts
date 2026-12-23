@@ -226,7 +226,7 @@ function uniqueName(dict: PDFDict, prefix: string) {
 export async function applyEdits(original: Uint8Array, edits: Edit[], opts: ApplyOptions): Promise<ApplyResult> {
   const doc = await loadForEdit(original);
   const ctx = doc.context;
-  const before = snapshot(ctx);
+  const before = snapshot(ctx, original);
   const pages = doc.getPages();
   const problems: EditProblem[] = [];
   const ownedRes = new Map<number, PDFDict>();

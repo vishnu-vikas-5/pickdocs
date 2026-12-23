@@ -69,7 +69,7 @@ export interface PdfInfoEdits {
 export async function writePdfInfo(bytes: Uint8Array, edits: PdfInfoEdits): Promise<Uint8Array> {
   const doc = await PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: false });
   const ctx = doc.context;
-  const before = snapshot(ctx);
+  const before = snapshot(ctx, bytes);
   if (edits.clearAll) {
     const d = infoDict(doc);
     if (d) for (const k of d.keys()) d.delete(k);

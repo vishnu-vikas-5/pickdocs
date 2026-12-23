@@ -24,7 +24,26 @@ function signatureOf(obj: PDFObject): Signature {
 
 export type Snapshot = Map<string, Signature>;
 
-export function snapshot(ctx: PDFContext): Snapshot {
+/**
+ * pdf-lib doesn't count the numbers of object streams and cross-reference
+ * streams it unpacked, so a new object could reuse one of them and hide part
+ * of the original file. Reserve every number the original says it uses.
+ */
+export function reserveOriginalNumbers(ctx: PDFContext, original: Uint8Array) {
+  let at: number;
+  try {
+    at = findStartXref(original);
+  } catch {
+    return;
+  }
+  if (at < 0 || at >= original.length) return;
+  const tail = new TextDecoder("latin1").decode(original.subarray(at));
+  const m = /\/Size\s+(\d+)/.exec(tail);
+  if (m) ctx.largestObjectNumber = Math.max(ctx.largestObjectNumber, Number(m[1]) - 1);
+}
+
+export function snapshot(ctx: PDFContext, original?: Uint8Array): Snapshot {
+  if (original) reserveOriginalNumbers(ctx, original);
   const snap: Snapshot = new Map();
   for (const [ref, obj] of ctx.enumerateIndirectObjects()) snap.set(ref.tag, signatureOf(obj));
   return snap;
