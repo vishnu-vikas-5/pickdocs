@@ -5,6 +5,8 @@ import { loadQpdf } from "./qpdf-loader";
 import { MergeError, mergePdfs, type MergePage } from "@/core/merge";
 import { applyEdits, type Edit } from "@/core/edit/engine";
 import { decryptIfNeeded, openForEdit, PasswordNeeded, type OpenedDocument } from "@/core/edit/document";
+import { compressPdf, compressToTarget, PRESETS, type CompressOptions } from "@/core/compress";
+import { offscreenCodec } from "./codec-offscreen";
 
 let editing: OpenedDocument | null = null;
 const fontCache = new Map<string, Promise<Uint8Array>>();
@@ -82,6 +84,29 @@ expose({
     progress(1, "Done");
     const buf = result.bytes.slice().buffer;
     return { value: { bytes: buf, problems: result.problems }, transfer: [buf] };
+  },
+
+  async compress(
+    args: { data: ArrayBuffer; password?: string; preset?: keyof typeof PRESETS; custom?: CompressOptions; targetBytes?: number; stripMetadata: boolean },
+    progress,
+  ) {
+    progress(0.02, "Loading the PDF engine");
+    const q = await loadQpdf();
+    let prepared;
+    try {
+      prepared = decryptIfNeeded(q, new Uint8Array(args.data), args.password);
+    } catch (err) {
+      if (err instanceof PasswordNeeded) throw new WorkerError(err.message, err.incorrect ? "password-wrong" : "password");
+      throw err;
+    }
+    const opts = args.custom ?? { ...PRESETS[args.preset ?? "balanced"], stripMetadata: args.stripMetadata };
+    const result = args.targetBytes
+      ? await compressToTarget(q, prepared.bytes, args.targetBytes, args.stripMetadata, offscreenCodec, progress)
+      : await compressPdf(q, prepared.bytes, opts, offscreenCodec, progress);
+    if (prepared.decrypted) result.report.notes.push("The file was password-protected; the compressed copy has no password.");
+    result.report.before = args.data.byteLength;
+    const buf = result.bytes.slice().buffer;
+    return { value: { bytes: buf, report: result.report }, transfer: [buf] };
   },
 
   async editClose() {
